@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Jadwal backup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #EAECF0}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<nav aria-label="Menu utama" style="flex: 1 1 220px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #E4E7EC; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 17px; font-weight: 700">BackupBro</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Beranda</a>
+<a href="Jadwal.dc.html" aria-current="page" style="display: block; padding: 10px 12px; border-radius: 8px; background: #EFF4FF; color: #1D4ED8; font-weight: 600; font-size: 14px; text-decoration: none">Jadwal backup</a>
+<a href="Restore.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Titik pemulihan</a>
+<a href="Tujuan.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Tujuan backup</a>
+<a href="Notifikasi.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Notifikasi</a>
+<a href="Keamanan.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Keamanan</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Lanjutan</a>
+</div>
+<div style="margin-top: auto; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 12px; color: #475467; line-height: 1.5">BackupBro v0.1 · open source<br>Dari Jetorbit untuk pelanggan VPS. Jetorbit tidak punya akses ke data maupun password backup Anda.</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Jadwal backup</h1>
+<div style="margin-top: 4px; font-size: 14px; color: #475467">3 jadwal aktif · semua ke Backblaze B2</div>
+</div>
+<a href="#tambah" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #1D4ED8; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">+ Tambah jadwal</a>
+</div>
+
+<section aria-labelledby="daftar-jadwal" style="padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC">
+<h2 id="daftar-jadwal" style="margin: 0; font-size: 16px; font-weight: 600">Jadwal aktif</h2>
+<div style="margin-top: 12px; overflow-x: auto">
+<table class="t" style="width: 100%; min-width: 760px; font-size: 14px">
+<thead>
+<tr>
+<th scope="col" style="text-align: left; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #475467; width: 30%">Nama</th>
+<th scope="col" style="text-align: left; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #475467; width: 17%">Jadwal</th>
+<th scope="col" style="text-align: left; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #475467; width: 17%">Simpan</th>
+<th scope="col" style="text-align: left; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #475467; width: 18%">Terakhir</th>
+<th scope="col" style="text-align: left; padding: 10px 8px; font-size: 12px; font-weight: 600; color: #475467; width: 18%"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Aksi</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 8px; font-weight: 500"><div>Website &amp; database</div><div style="font-size: 12px; color: #475467; font-weight: 400">Template WordPress + MySQL</div></th>
+<td style="padding: 12px 8px; color: #344054">Setiap hari, 02:00</td>
+<td style="padding: 12px 8px; color: #344054">30 hari terakhir</td>
+<td style="padding: 12px 8px; color: #344054"><div>Hari ini, 02:00</div><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 600; margin-top: 4px">Berhasil</span></td>
+<td style="padding: 12px 8px; text-align: right"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap">Backup sekarang</button></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 8px; font-weight: 500"><div>Konfigurasi server</div><div style="font-size: 12px; color: #475467; font-weight: 400">/etc, crontab, Nginx</div></th>
+<td style="padding: 12px 8px; color: #344054">Minggu, 03:00</td>
+<td style="padding: 12px 8px; color: #344054">8 minggu terakhir</td>
+<td style="padding: 12px 8px; color: #344054"><div>Min 13 Des, 03:00</div><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 600; margin-top: 4px">Berhasil</span></td>
+<td style="padding: 12px 8px; text-align: right"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap">Backup sekarang</button></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 8px; font-weight: 500"><div>Volume Docker</div><div style="font-size: 12px; color: #475467; font-weight: 400">Template Docker · 4 volume</div></th>
+<td style="padding: 12px 8px; color: #344054">Setiap 6 jam</td>
+<td style="padding: 12px 8px; color: #344054">7 hari terakhir</td>
+<td style="padding: 12px 8px; color: #344054"><div>Hari ini, 06:00</div><span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 600; margin-top: 4px">Berhasil</span></td>
+<td style="padding: 12px 8px; text-align: right"><button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer; white-space: nowrap">Backup sekarang</button></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #475467; line-height: 1.5">Titik pemulihan yang lebih tua dari aturan "Simpan" dibersihkan otomatis setelah masa kunci Object Lock 30 hari lewat.</p>
+</section>
+
+<section aria-labelledby="langkah" style="padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px">
+<h2 id="langkah" style="margin: 0; font-size: 16px; font-weight: 600">Langkah sebelum backup · Website &amp; database</h2>
+<a href="#" style="font-size: 14px; font-weight: 600; text-decoration: none">Ubah</a>
+</div>
+<p style="margin: 0; font-size: 14px; color: #475467; line-height: 1.5">Dibuat otomatis dari template WordPress. BackupBro menjalankan perintah ini sebelum setiap backup, supaya database ikut tersimpan dalam keadaan utuh.</p>
+<pre style="margin: 0; padding: 14px 16px; border-radius: 8px; background: #101828; color: #F2F4F7; font: 400 13px/1.6 ui-monospace, monospace; overflow-x: auto">mysqldump --single-transaction --routines toko_db \
+  &gt; /var/backups/backupbro/toko_db.sql</pre>
+</section>
+
+<section id="tambah" aria-labelledby="tambah-h" style="padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC">
+<h2 id="tambah-h" style="margin: 0; font-size: 16px; font-weight: 600">Tambah jadwal dari template</h2>
+<p style="margin: 6px 0 0; font-size: 14px; color: #475467; line-height: 1.5">Template mengatur folder dan langkah sebelum backup untuk Anda. Semua bisa diubah setelahnya.</p>
+<div style="margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">WordPress</span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">Cari lokasi instalasi, dump database, simpan wp-content dan wp-config.php</span></button>
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">MySQL / MariaDB</span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">Dump semua database atau yang Anda pilih</span></button>
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">Folder biasa</span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">Pilih folder sendiri, tanpa langkah tambahan</span></button>
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">PostgreSQL<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #F2F4F7; color: #475467; font-size: 11px; font-weight: 600; vertical-align: 1px">v1</span></span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">pg_dump per database</span></button>
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">Volume Docker<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #F2F4F7; color: #475467; font-size: 11px; font-weight: 600; vertical-align: 1px">v1</span></span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">Daftar volume, bisa jeda container sejenak</span></button>
+<button type="button" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">Konfigurasi server<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #F2F4F7; color: #475467; font-size: 11px; font-weight: 600; vertical-align: 1px">v1</span></span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467; line-height: 1.45">/etc, crontab, Nginx atau Apache</span></button>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

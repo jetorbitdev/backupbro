@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Recovery Kit</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #EAECF0}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E7EC">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 28px; height: 28px; border-radius: 7px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 16px; font-weight: 700">BackupBro</div>
+<div style="font-size: 14px; color: #475467">· Setup backup</div>
+</div>
+<a href="Tujuan.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">Keluar dari wizard</a>
+</header>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<ol aria-label="Langkah" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #067647; font-weight: 600">Langkah 1 · selesai</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Tujuan backup</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #067647; font-weight: 600">Langkah 2 · selesai</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Hubungkan &amp; uji</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #067647; font-weight: 600">Langkah 3 · selesai</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Apa yang dibackup</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #067647; font-weight: 600">Langkah 4 · selesai</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Jadwal &amp; notifikasi</div></li>
+<li aria-current="step" style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #EFF4FF; border: 1px solid #B2CCFF"><div style="font-size: 12px; color: #1D4ED8; font-weight: 600">Langkah 5</div><div style="margin-top: 2px; font-size: 14px; font-weight: 600">Recovery Kit</div></li>
+</ol>
+
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Simpan Recovery Kit di luar VM ini</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #475467; max-width: 680px; line-height: 1.5">Recovery Kit berisi alamat dan password backup Anda. Kalau VM ini rusak atau terkena ransomware, hanya file ini yang bisa membuka backup. Tim Jetorbit pun tidak bisa membantu tanpanya.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="isi-kit" style="flex: 2 1 560px; min-width: 0; padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 16px">
+<h2 id="isi-kit" style="margin: 0; font-size: 16px; font-weight: 600">Isi Recovery Kit</h2>
+<dl style="margin: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #EAECF0"><dt style="flex: 0 0 140px; font-size: 13px; color: #475467">Alamat backup</dt><dd style="flex: 1 1 240px; margin: 0; font-size: 14px; color: #101828; overflow-wrap: anywhere"><span style="font-family: ui-monospace, monospace; font-size: 13px">s3:s3.us-west-004.backblazeb2.com/backupbro-toko</span></dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #EAECF0"><dt style="flex: 0 0 140px; font-size: 13px; color: #475467">Jenis storage</dt><dd style="flex: 1 1 240px; margin: 0; font-size: 14px; color: #101828; overflow-wrap: anywhere">Backblaze B2 · Object Lock 30 hari</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #EAECF0"><dt style="flex: 0 0 140px; font-size: 13px; color: #475467">Password backup</dt><dd style="flex: 1 1 240px; margin: 0; font-size: 14px; color: #101828; overflow-wrap: anywhere"><span style="font-family: ui-monospace, monospace; font-size: 13px">tebing-mangga-7Q-sepatu-arus-41</span></dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0; border-bottom: 1px solid #EAECF0"><dt style="flex: 0 0 140px; font-size: 13px; color: #475467">Dibuat</dt><dd style="flex: 1 1 240px; margin: 0; font-size: 14px; color: #101828; overflow-wrap: anywhere">15 Des 2026 dari vps-toko-01</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 0"><dt style="flex: 0 0 140px; font-size: 13px; color: #475467">Langkah restore</dt><dd style="flex: 1 1 240px; margin: 0; font-size: 14px; color: #101828; line-height: 1.5">Buat VM baru, pasang BackupBro, pilih "Pulihkan dari backup yang sudah ada", lalu tempel isi file ini.</dd></div>
+</dl>
+<label style="display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 14px; line-height: 1.45">
+<input type="checkbox" style="flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #1D4ED8">
+<span><strong>Sertakan kredensial storage</strong> (key ID dan application key Backblaze)<br><span style="font-size: 13px; color: #475467">Restore jadi lebih cepat, tapi siapa pun yang memegang file ini bisa masuk ke storage Anda. Tanpa kredensial, Anda membuat key baru di Backblaze saat restore.</span></span>
+</label>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" onClick="{{ markSaved }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #1D4ED8; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Unduh PDF</button>
+<button type="button" onClick="{{ markSaved }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Unduh teks (.txt)</button>
+<button type="button" onClick="{{ markSaved }}" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Kirim ke email saya</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: #475467; line-height: 1.5">Kirim ke email menyimpan password backup di kotak masuk Anda. Pakai email pribadi yang dilindungi verifikasi dua langkah.</p>
+</section>
+
+<aside aria-labelledby="konfirmasi" style="flex: 1 1 300px; min-width: 0; padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 14px">
+<h2 id="konfirmasi" style="margin: 0; font-size: 16px; font-weight: 600">Sebelum backup pertama</h2>
+<p style="margin: 0; font-size: 13px; color: #475467; line-height: 1.5">Simpan di minimal satu tempat ini:</p>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; color: #344054; line-height: 1.7">
+<li>Password manager (Bitwarden, 1Password)</li>
+<li>Laptop atau flashdisk Anda</li>
+<li>Email pribadi, bukan email di VM ini</li>
+</ul>
+<sc-if value="{{ saved }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="display: flex; gap: 8px; align-items: center; font-size: 13px; color: #067647; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg>Recovery Kit sudah diunduh</div>
+</sc-if>
+<label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45">
+<input type="checkbox" checked="{{ confirmed }}" onChange="{{ toggleConfirm }}" style="flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #1D4ED8">
+<span>Saya sudah menyimpan Recovery Kit di tempat selain VM ini</span>
+</label>
+<sc-if value="{{ ready }}" hint-placeholder-val="{{ false }}">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #1D4ED8; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Simpan dan jalankan backup pertama</a>
+</sc-if>
+<sc-if value="{{ notReady }}" hint-placeholder-val="{{ true }}">
+<button type="button" disabled aria-describedby="kit-hint" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #E4E7EC; color: #475467; font: 600 14px Inter, sans-serif; cursor: not-allowed">Simpan dan jalankan backup pertama</button>
+<div id="kit-hint" style="font-size: 12px; color: #475467; line-height: 1.45">{{ hint }}</div>
+</sc-if>
+</aside>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid #E4E7EC">
+<a href="Wizard.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Kembali</a>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { saved: false, confirmed: false };
+}
+renderVals() {
+const saved = this.state.saved;
+const confirmed = this.state.confirmed;
+const ready = saved && confirmed;
+let hint = 'Unduh atau kirim Recovery Kit, lalu centang konfirmasi.';
+if (saved && !confirmed) hint = 'Centang konfirmasi setelah file tersimpan.';
+if (!saved && confirmed) hint = 'Unduh atau kirim Recovery Kit dulu.';
+return {
+saved: saved,
+confirmed: confirmed,
+ready: ready,
+notReady: !ready,
+hint: hint,
+markSaved: () => this.setState({ saved: true }),
+toggleConfirm: () => this.setState({ confirmed: !this.state.confirmed })
+};
+}
+}
+</script>
+</body>
+</html>

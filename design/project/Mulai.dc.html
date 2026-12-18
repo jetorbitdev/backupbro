@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Mulai</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #EAECF0}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E7EC">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 28px; height: 28px; border-radius: 7px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 16px; font-weight: 700">BackupBro</div>
+<div style="font-size: 14px; color: #475467">· Setup awal</div>
+</div>
+
+</header>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Selamat datang di BackupBro</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #475467; max-width: 680px; line-height: 1.5">Akun admin sudah dibuat. Apa yang ingin Anda lakukan di VM ini?</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<a href="Wizard.dc.html" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 2px solid #1D4ED8; color: #101828; text-decoration: none">
+<span style="font-size: 20px; font-weight: 700">Mulai backup baru</span>
+<span style="font-size: 15px; color: #475467; line-height: 1.55">Untuk VM yang belum pernah dibackup dengan BackupBro. Anda memilih tempat penyimpanan, data yang dibackup, jadwal, lalu menyimpan Recovery Kit.</span>
+<span style="margin-top: auto; padding-top: 8px; font-size: 14px; font-weight: 600; color: #1D4ED8">Sekitar 15 menit · Mulai</span>
+</a>
+<a href="PulihkanVM.dc.html" style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 14px; background: #FFFFFF; border: 1px solid #D0D5DD; color: #101828; text-decoration: none">
+<span style="font-size: 20px; font-weight: 700">Pulihkan dari backup yang sudah ada</span>
+<span style="font-size: 15px; color: #475467; line-height: 1.55">Untuk VM baru yang menggantikan VM yang rusak, terkunci, atau terkena ransomware. Siapkan Recovery Kit yang Anda simpan saat setup dulu.</span>
+<span style="margin-top: auto; padding-top: 8px; font-size: 14px; font-weight: 600; color: #1D4ED8">Butuh Recovery Kit · Pulihkan</span>
+</a>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 340px; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 13px; color: #475467; line-height: 1.5"><strong style="color: #344054">Panel ini tidak terbuka ke internet.</strong> BackupBro hanya bisa dibuka dari komputer Anda lewat SSH tunnel ke 127.0.0.1. Butuh akses tanpa tunnel? Pasang reverse proxy dengan TLS, lihat panduan di halaman Keamanan.</div>
+<div style="flex: 1 1 340px; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 13px; color: #475467; line-height: 1.5">BackupBro disediakan apa adanya. Pilihan storage, jadwal backup, dan penyimpanan Recovery Kit menjadi tanggung jawab Anda sebagai pemilik VPS.</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

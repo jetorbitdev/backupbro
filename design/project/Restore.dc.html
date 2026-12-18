@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Titik pemulihan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #EAECF0}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<nav aria-label="Menu utama" style="flex: 1 1 220px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #E4E7EC; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 17px; font-weight: 700">BackupBro</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Beranda</a>
+<a href="Jadwal.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Jadwal backup</a>
+<a href="Restore.dc.html" aria-current="page" style="display: block; padding: 10px 12px; border-radius: 8px; background: #EFF4FF; color: #1D4ED8; font-weight: 600; font-size: 14px; text-decoration: none">Titik pemulihan</a>
+<a href="Tujuan.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Tujuan backup</a>
+<a href="Notifikasi.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Notifikasi</a>
+<a href="Keamanan.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Keamanan</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Lanjutan</a>
+</div>
+<div style="margin-top: auto; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 12px; color: #475467; line-height: 1.5">BackupBro v0.1 · open source<br>Dari Jetorbit untuk pelanggan VPS. Jetorbit tidak punya akses ke data maupun password backup Anda.</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Titik pemulihan</h1>
+<div style="margin-top: 4px; font-size: 14px; color: #475467">Pilih waktu, lalu pilih file, folder, atau database yang ingin dikembalikan.</div>
+</div>
+<div style="flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px">
+<label for="job" style="font-size: 13px; font-weight: 600; color: #344054">Jadwal backup</label>
+<select id="job" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #101828; font: 400 14px Inter, sans-serif">
+<option selected>Website &amp; database</option>
+<option>Konfigurasi server</option>
+<option>Volume Docker</option>
+</select>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+
+<section aria-labelledby="daftar" style="flex: 1 1 400px; min-width: 0; padding: 20px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px">
+<h2 id="daftar" style="margin: 0; font-size: 16px; font-weight: 600">Waktu backup</h2>
+<div style="font-size: 13px; color: #475467">31 titik pemulihan</div>
+</div>
+<div style="margin-top: 12px; overflow-x: auto">
+<table class="t" style="width: 100%; min-width: 380px; font-size: 14px">
+<thead>
+<tr>
+<th scope="col" style="width: 44%; text-align: left; padding: 10px; font-size: 12px; font-weight: 600; color: #475467">Waktu</th>
+<th scope="col" style="width: 22%; text-align: right; padding: 10px; font-size: 12px; font-weight: 600; color: #475467">Data baru</th>
+<th scope="col" style="width: 34%; text-align: left; padding: 10px; font-size: 12px; font-weight: 600; color: #475467">Keterangan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 600; background: #EFF4FF; color: #1D4ED8">Hari ini, 02:00</th>
+<td style="text-align: right; padding: 12px 10px; background: #EFF4FF">84 MB</td>
+<td style="padding: 12px 10px; background: #EFF4FF"><span style="display: inline-block; padding: 2px 8px; border-radius: 999px; background: #FFFFFF; color: #1D4ED8; font-size: 12px; font-weight: 600">Dipilih</span></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 500">Kemarin, 16:42</th>
+<td style="text-align: right; padding: 12px 10px">12 MB</td>
+<td style="padding: 12px 10px; color: #475467; font-size: 13px">Backup manual</td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 500">Kemarin, 02:00</th>
+<td style="text-align: right; padding: 12px 10px">91 MB</td>
+<td style="padding: 12px 10px; color: #475467; font-size: 13px"></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 500">Min 13 Des, 02:00</th>
+<td style="text-align: right; padding: 12px 10px">79 MB</td>
+<td style="padding: 12px 10px; color: #475467; font-size: 13px"><span style="display: inline-block; padding: 2px 8px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 600">Uji restore lolos</span></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 500">Sab 12 Des, 02:00</th>
+<td style="text-align: right; padding: 12px 10px">102 MB</td>
+<td style="padding: 12px 10px; color: #475467; font-size: 13px"></td>
+</tr>
+<tr>
+<th scope="row" style="text-align: left; padding: 12px 10px; font-weight: 500">Jum 11 Des, 02:00</th>
+<td style="text-align: right; padding: 12px 10px">86 MB</td>
+<td style="padding: 12px 10px; color: #475467; font-size: 13px"></td>
+</tr>
+</tbody>
+</table>
+</div>
+<a href="#" style="display: inline-block; margin-top: 12px; font-size: 14px; font-weight: 600; text-decoration: none">Tampilkan lebih banyak</a>
+</section>
+
+<section aria-labelledby="isi" style="flex: 1.3 1 460px; min-width: 0; padding: 20px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 16px">
+<div>
+<h2 id="isi" style="margin: 0; font-size: 16px; font-weight: 600">Isi titik pemulihan</h2>
+<div style="margin-top: 2px; font-size: 13px; color: #475467">Hari ini, 02:00 · 2,1 GB total</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="cari" style="font-size: 13px; font-weight: 600; color: #344054">Cari file atau folder</label>
+<input id="cari" type="search" placeholder="contoh: logo.png" style="box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #101828; font: 400 14px Inter, sans-serif">
+</div>
+<fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 2px">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #344054">Database</legend>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 10px; border-radius: 8px; background: #F9FAFB; font-size: 14px">
+<span style="flex: none; width: 28px"></span>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" checked style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"></path></svg><span style="flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere">toko_db <span style="color: #475467">(MySQL)</span></span></label>
+<span style="flex: none; font-size: 12px; color: #475467">312 MB</span>
+</div>
+</fieldset>
+<fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 2px">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #344054">File</legend>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 10px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="true" aria-label="Tutup /var/www/toko" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">/var/www/toko</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">1,8 GB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 34px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="true" aria-label="Tutup wp-content" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">wp-content</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">1,6 GB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 58px; border-radius: 8px; background: #F9FAFB; font-size: 14px">
+<button type="button" aria-expanded="false" aria-label="Buka uploads" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" checked style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">uploads</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">1,4 GB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 58px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="false" aria-label="Buka plugins" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">plugins</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">160 MB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 58px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="false" aria-label="Buka themes" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">themes</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">38 MB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 34px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="false" aria-label="Buka wp-admin" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">wp-admin</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">62 MB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 34px; border-radius: 8px; font-size: 14px">
+<button type="button" aria-expanded="false" aria-label="Buka wp-includes" style="flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 6px; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">wp-includes</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">88 MB</span>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 34px; border-radius: 8px; font-size: 14px">
+<span style="flex: none; width: 28px"></span>
+<label style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer"><input type="checkbox" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#475467" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"></path><path d="M14 3v6h6"></path></svg><span style="flex: 1; min-width: 0; font-family: ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">wp-config.php</span></label>
+<span style="flex: none; font-size: 12px; color: #475467">4 KB</span>
+</div>
+</fieldset>
+<div style="padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 13px; color: #475467; line-height: 1.5">Dipilih: database toko_db dan folder uploads · 1,7 GB</div>
+<fieldset style="margin: 0; padding: 0; border: none; display: flex; flex-direction: column; gap: 6px">
+<legend style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: #344054">Pulihkan ke</legend>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px"><input type="radio" name="tujuan" style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8">Lokasi asli (menimpa data sekarang)</label>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; line-height: 1.4"><input type="radio" name="tujuan" checked style="flex: none; width: 18px; height: 18px; accent-color: #1D4ED8"><span>Lokasi baru untuk dicek dulu: database <strong>toko_db_pulih</strong> dan folder <span style="font-family: ui-monospace, monospace; font-size: 13px">/root/pulihkan-15des</span></span></label>
+</fieldset>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #1D4ED8; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Pulihkan yang dipilih</button>
+</section>
+</div>
+
+<section aria-labelledby="vmbaru" style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 20px 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC">
+<div style="width: 44px; height: 44px; border-radius: 10px; background: #F2F4F7; display: flex; align-items: center; justify-content: center; flex: none">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#344054" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>
+</div>
+<div style="flex: 1 1 380px">
+<h2 id="vmbaru" style="margin: 0; font-size: 16px; font-weight: 600">VM terkena ransomware atau tidak bisa diakses?</h2>
+<p style="margin: 4px 0 0; font-size: 14px; color: #475467; line-height: 1.5">Buat VM baru, pasang BackupBro, lalu pilih "Pulihkan dari backup yang sudah ada" dan tempel isi Recovery Kit. Semua titik pemulihan di atas bisa dibuka dari sana.</p>
+</div>
+<a href="PulihkanVM.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">Lihat alurnya</a>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

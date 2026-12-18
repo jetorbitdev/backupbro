@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Tujuan backup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t th,.t td{border-bottom:1px solid #EAECF0}
+.t tbody tr:last-child th,.t tbody tr:last-child td{border-bottom:none}
+</style>
+</helmet>
+<div style="min-height: 100vh; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<nav aria-label="Menu utama" style="flex: 1 1 220px; max-width: 260px; background: #FFFFFF; border-right: 1px solid #E4E7EC; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<div style="width: 32px; height: 32px; border-radius: 8px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 17px; font-weight: 700">BackupBro</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<a href="Main.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Beranda</a>
+<a href="Jadwal.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Jadwal backup</a>
+<a href="Restore.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Titik pemulihan</a>
+<a href="Tujuan.dc.html" aria-current="page" style="display: block; padding: 10px 12px; border-radius: 8px; background: #EFF4FF; color: #1D4ED8; font-weight: 600; font-size: 14px; text-decoration: none">Tujuan backup</a>
+<a href="Notifikasi.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Notifikasi</a>
+<a href="Keamanan.dc.html" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Keamanan</a>
+<a href="#" style="display: block; padding: 10px 12px; border-radius: 8px; color: #344054; font-size: 14px; text-decoration: none">Lanjutan</a>
+</div>
+<div style="margin-top: auto; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 12px; color: #475467; line-height: 1.5">BackupBro v0.1 · open source<br>Dari Jetorbit untuk pelanggan VPS. Jetorbit tidak punya akses ke data maupun password backup Anda.</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Tujuan backup</h1>
+<div style="margin-top: 4px; font-size: 14px; color: #475467">Tempat backup disimpan, di luar VM ini.</div>
+</div>
+<a href="Wizard.dc.html" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border-radius: 8px; border: none; background: #1D4ED8; color: #FFFFFF; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">+ Tambah tujuan</a>
+</div>
+
+<section aria-labelledby="b2" style="padding: 24px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div>
+<h2 id="b2" style="margin: 0; font-size: 18px; font-weight: 700">Backblaze B2</h2>
+<div style="margin-top: 4px; font-size: 14px; color: #475467; font-family: ui-monospace, monospace">backupbro-toko · us-west-004</div>
+</div>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: #ECFDF3; color: #067647; font-size: 12px; font-weight: 600; padding: 8px 12px; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Tahan ransomware</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<div style="padding: 16px; border-radius: 10px; background: #F9FAFB"><div style="font-size: 13px; color: #475467">Object Lock</div><div style="margin-top: 6px; font-size: 17px; font-weight: 700">Aktif · 30 hari</div><div style="margin-top: 4px; font-size: 13px; color: #475467">Mode compliance</div></div>
+<div style="padding: 16px; border-radius: 10px; background: #F9FAFB"><div style="font-size: 13px; color: #475467">Terpakai</div><div style="margin-top: 6px; font-size: 17px; font-weight: 700">18,4 GB</div><div style="margin-top: 4px; font-size: 13px; color: #475467">Tanpa batas kuota dari provider</div></div>
+<div style="padding: 16px; border-radius: 10px; background: #F9FAFB"><div style="font-size: 13px; color: #475467">Dipakai oleh</div><div style="margin-top: 6px; font-size: 17px; font-weight: 700">3 jadwal</div><div style="margin-top: 4px; font-size: 13px; color: #475467">68 titik pemulihan</div></div>
+<div style="padding: 16px; border-radius: 10px; background: #F9FAFB"><div style="font-size: 13px; color: #475467">Cek terakhir</div><div style="margin-top: 6px; font-size: 17px; font-weight: 700">Hari ini, 06:00</div><div style="margin-top: 4px; font-size: 13px; color: #475467">Terhubung</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 1 1 320px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 600">Hasil cek hak kredensial</h3>
+<ul style="list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg><span>Bisa menulis ke bucket</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg><span>Bisa membaca untuk restore</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg><span><strong>Tidak</strong> bisa menghapus backup</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5L20 7"></path></svg><span>Object Lock aktif, retensi 30 hari</span></li>
+</ul>
+</div>
+<div style="flex: 1 1 320px; padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 13px; color: #475467; line-height: 1.5">Penyerang yang menguasai VM ini tidak bisa menghapus atau mengubah backup di bucket ini sampai masa kunci 30 hari habis. Karena itu, key di VM ini sengaja dibuat tanpa izin hapus.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Cek ulang sekarang</button>
+<button type="button" style="display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font: 600 14px Inter, sans-serif; text-decoration: none; cursor: pointer">Ganti kredensial</button>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

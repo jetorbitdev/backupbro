@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>BackupBro – Pilih tujuan backup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F7F9}
+a{color:#1D4ED8}a:hover{color:#1E40AF}
+</style>
+</helmet>
+<div style="min-height: 100vh; font-family: Inter, system-ui, sans-serif; color: #101828; background: #F6F7F9">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E7EC">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 28px; height: 28px; border-radius: 7px; background: #1D4ED8; display: flex; align-items: center; justify-content: center">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M9 12l2 2 4-4"></path></svg>
+</div>
+<div style="font-size: 16px; font-weight: 700">BackupBro</div>
+<div style="font-size: 14px; color: #475467">· Setup backup</div>
+</div>
+<a href="Tujuan.dc.html" style="font-size: 14px; font-weight: 600; text-decoration: none">Keluar dari wizard</a>
+</header>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 32px 32px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px">
+
+<ol aria-label="Langkah setup" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #EFF4FF; border: 1px solid #B2CCFF"><div style="font-size: 12px; color: #1D4ED8; font-weight: 600">Langkah 1</div><div style="margin-top: 2px; font-size: 14px; font-weight: 600">Tujuan backup</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #475467">Langkah 2</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Hubungkan &amp; uji</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #475467">Langkah 3</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Apa yang dibackup</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #475467">Langkah 4</div><div style="margin-top: 2px; font-size: 14px; color: #344054">Jadwal &amp; notifikasi</div></li>
+<li style="flex: 1 1 160px; padding: 12px 14px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E4E7EC"><div style="font-size: 12px; color: #475467">Langkah 5</div><a href="RecoveryKit.dc.html" style="display: block; margin-top: 2px; font-size: 14px; color: #344054; text-decoration: none">Recovery Kit</a></li>
+</ol>
+
+<div>
+<h1 style="margin: 0; font-size: 26px; font-weight: 700">Ke mana backup disimpan?</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #475467; max-width: 680px; line-height: 1.5">Pilih tempat di luar VM ini. Tujuan berlabel "Tahan ransomware" tidak bisa dihapus dari VM, jadi backup tetap aman meski VM diambil alih penyerang.</p>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<div style="flex: 2 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+
+<section aria-labelledby="g-tahan">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#067647" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+<h2 id="g-tahan" style="margin: 0; font-size: 15px; font-weight: 600; color: #067647">Tahan ransomware · disarankan</h2>
+</div>
+<div style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px">
+<button type="button" aria-pressed="true" style="text-align: left; padding: 18px; border-radius: 12px; background: #FFFFFF; border: 2px solid #1D4ED8; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 15px; font-weight: 600">S3 dengan Object Lock</span><span style="width: 20px; height: 20px; border-radius: 10px; background: #1D4ED8; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span></span>
+<span style="font-size: 13px; color: #475467; line-height: 1.45">Backblaze B2, Wasabi, AWS S3, atau S3-compatible lain yang mendukung Object Lock.</span>
+<span style="font-size: 12px; color: #067647; font-weight: 600">Panduan tersedia per provider</span>
+</button>
+<button type="button" aria-pressed="false" style="text-align: left; padding: 18px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 15px; font-weight: 600">Server sendiri (append-only)</span>
+<span style="font-size: 13px; color: #475467; line-height: 1.45">VPS kedua milik Anda yang menjalankan rest-server dengan mode append-only.</span>
+<span style="font-size: 12px; color: #475467">Butuh satu server tambahan</span>
+</button>
+</div>
+</section>
+
+<section aria-labelledby="g-biasa">
+<div style="display: flex; align-items: center; gap: 8px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B54708" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><path d="M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"></path></svg>
+<h2 id="g-biasa" style="margin: 0; font-size: 15px; font-weight: 600; color: #B54708">Tidak tahan ransomware</h2>
+</div>
+<p style="margin: 6px 0 0; font-size: 13px; color: #475467; line-height: 1.45">Bisa dipakai, tapi penyerang yang menguasai VM ini juga bisa menghapus backup di sini.</p>
+<div style="margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px">
+<button type="button" aria-pressed="false" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">Google Drive<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #F2F4F7; color: #475467; font-size: 11px; font-weight: 600; vertical-align: 1px">v1</span></span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467">Login di browser laptop, lalu tempel kodenya di sini</span></button>
+<button type="button" aria-pressed="false" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">OneDrive<span style="display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: #F2F4F7; color: #475467; font-size: 11px; font-weight: 600; vertical-align: 1px">v1</span></span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467">Login di browser laptop, lalu tempel kodenya di sini</span></button>
+<button type="button" aria-pressed="false" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">S3 tanpa Object Lock</span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467">Bucket S3 biasa</span></button>
+<button type="button" aria-pressed="false" style="text-align: left; min-height: 72px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #D0D5DD; font: inherit; color: inherit; cursor: pointer"><span style="display: block; font-size: 14px; font-weight: 600">SFTP</span><span style="display: block; margin-top: 4px; font-size: 12px; color: #475467">Server lain via SSH</span></button>
+</div>
+</section>
+</div>
+
+<aside aria-labelledby="cek" style="flex: 1 1 300px; min-width: 0; padding: 22px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E4E7EC; display: flex; flex-direction: column; gap: 14px">
+<h2 id="cek" style="margin: 0; font-size: 15px; font-weight: 600">Yang akan diuji di langkah 2</h2>
+<p style="margin: 0; font-size: 13px; color: #475467; line-height: 1.5">Setelah Anda memasukkan kredensial S3, BackupBro menguji keempat hal ini sebelum backup pertama berjalan. Hasilnya muncul di langkah 2.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #344054">
+<li style="display: flex; gap: 10px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 4px; background: #98A2B3"></span><span>Bisa menulis ke bucket</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 4px; background: #98A2B3"></span><span>Bisa membaca untuk restore</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 4px; background: #98A2B3"></span><span><strong>Tidak</strong> bisa menghapus backup</span></li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><span aria-hidden="true" style="flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 4px; background: #98A2B3"></span><span>Object Lock aktif, beserta masa retensinya</span></li>
+</ul>
+<div style="padding: 12px; border-radius: 8px; background: #F9FAFB; font-size: 13px; color: #475467; line-height: 1.5">Kalau kredensial bisa menghapus, BackupBro menampilkan peringatan dan cara membuat key tanpa izin hapus.</div>
+</aside>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-top: 20px; border-top: 1px solid #E4E7EC">
+<a href="Mulai.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; border: 1px solid #D0D5DD; background: #FFFFFF; color: #344054; font-size: 14px; font-weight: 600; text-decoration: none">Kembali</a>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 8px; background: #1D4ED8; color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none">Lanjut: hubungkan S3</a>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
