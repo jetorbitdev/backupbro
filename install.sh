@@ -14,13 +14,18 @@
 #   BB_SOURCE=auto|image|build   image jadi, atau build dari source di server ini
 #   BB_REF=main                  branch/tag source
 #   BB_SRC_DIR=/path/checkout   pakai source lokal, bukan unduhan GitHub (pengembangan)
-#   BB_DIR=/opt/backupbro  BB_IMAGE=ghcr.io/jetorbitdev/backupbro:latest  TZ=Asia/Jakarta
+#   BB_DIR=/opt/backupbro  BB_IMAGE=ghcr.io/jetorbitdev/backupbro:edge  TZ=Asia/Jakarta
 set -eu
 
 BB_REPO="${BB_REPO:-jetorbitdev/backupbro}"
 BB_REF="${BB_REF:-main}"
 BB_DIR="${BB_DIR:-/opt/backupbro}"
-BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:latest"
+# Tag image mengikuti CI: main → edge, tag rilis v1.2.3 → 1.2.3.
+case "$BB_REF" in
+  main) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:edge" ;;
+  v[0-9]*) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:${BB_REF#v}" ;;
+  *) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:latest" ;;
+esac
 RAW="https://raw.githubusercontent.com/$BB_REPO/$BB_REF"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -88,6 +93,20 @@ private_ips() {
       100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) echo "$addr ($dev)" ;;
     esac
   done
+}
+
+# Cek tanpa Docker apakah image bisa ditarik tanpa login.
+image_available() {
+  case "$1" in
+    ghcr.io/*) ;;
+    *) command -v docker >/dev/null 2>&1 && docker manifest inspect "$1" >/dev/null 2>&1; return ;;
+  esac
+  _ref=${1#ghcr.io/} _name=${_ref%:*} _tag=${_ref##*:}
+  _tok=$(curl -fsS --max-time 8 "https://ghcr.io/token?scope=repository:$_name:pull" 2>/dev/null | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+  [ -n "$_tok" ] || return 1
+  curl -fsS --max-time 8 -o /dev/null -H "Authorization: Bearer $_tok" \
+    -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json" \
+    "https://ghcr.io/v2/$_name/manifests/$_tag" 2>/dev/null
 }
 
 public_ip() {
@@ -225,13 +244,7 @@ case "$ADMIN_USER" in '' | *[!A-Za-z0-9._-]*) die "nama akun admin hanya boleh h
 SOURCE="${BB_SOURCE:-auto}"
 IMAGE="${BB_IMAGE:-$BB_IMAGE_DEFAULT}"
 if [ "$SOURCE" = auto ]; then
-  if command -v docker >/dev/null 2>&1 && docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
-    SOURCE=image
-  elif ! command -v docker >/dev/null 2>&1 && curl -fsS -o /dev/null "https://ghcr.io/v2/${IMAGE#ghcr.io/}" 2>/dev/null; then
-    SOURCE=image
-  else
-    SOURCE=build
-  fi
+  if image_available "$IMAGE"; then SOURCE=image; else SOURCE=build; fi
 fi
 case "$SOURCE" in
   image) SOURCE_LABEL="image $IMAGE" ;;

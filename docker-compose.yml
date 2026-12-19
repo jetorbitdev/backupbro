@@ -3,7 +3,8 @@
 # Buka dari laptop:  ssh -L 8080:127.0.0.1:8080 root@IP-VPS  lalu http://localhost:8080
 services:
   backupbro:
-    image: ${BB_IMAGE:-ghcr.io/jetorbitdev/backupbro:latest}
+    # edge = build terbaru dari main; ganti ke tag versi setelah ada rilis.
+    image: ${BB_IMAGE:-ghcr.io/jetorbitdev/backupbro:edge}
     container_name: backupbro
     restart: unless-stopped
     # host network: panel bisa bind 127.0.0.1 milik host, dan database yang
