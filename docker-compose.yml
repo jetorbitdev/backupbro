@@ -1,0 +1,51 @@
+# BackupBro. Nilai ${...} diisi installer di file .env di sebelah file ini.
+# Default: panel hanya mendengarkan 127.0.0.1:8080 di host.
+# Buka dari laptop:  ssh -L 8080:127.0.0.1:8080 root@IP-VPS  lalu http://localhost:8080
+services:
+  backupbro:
+    image: ${BB_IMAGE:-ghcr.io/jetorbitdev/backupbro:latest}
+    container_name: backupbro
+    restart: unless-stopped
+    # host network: panel bisa bind 127.0.0.1 milik host, dan database yang
+    # mendengarkan 127.0.0.1 di host bisa di-dump langsung.
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+      BB_LISTEN: ${BB_LISTEN:-127.0.0.1:8080}
+      # local | domain | private | public (hanya untuk tampilan di panel)
+      BB_ACCESS: ${BB_ACCESS:-local}
+      BB_PUBLIC_URL: ${BB_PUBLIC_URL:-}
+      # off | self-signed. self-signed: engine membuat sertifikat di /data/tls
+      # untuk host di BB_TLS_HOSTS (dipisah koma), panel melayani HTTPS.
+      BB_TLS: ${BB_TLS:-off}
+      BB_TLS_HOSTS: ${BB_TLS_HOSTS:-}
+      # Nama instance di panel dan di snapshot. Kosong = hostname VPS.
+      BB_HOSTNAME: ${BB_HOSTNAME:-}
+    volumes:
+      - ./data:/data
+      # Seluruh filesystem host di /host: untuk membaca data yang dibackup dan
+      # memulihkan ke lokasi asli.
+      - /:/host
+    # Batas aman untuk VPS 1 GB. Restic jarang butuh lebih dari 300 MB untuk repo
+    # di bawah ~1 TB.
+    mem_limit: ${BB_MEM_LIMIT:-512m}
+    cpus: ${BB_CPUS:-1.0}
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }
+
+  # Hanya untuk akses lewat domain (COMPOSE_PROFILES=domain): HTTPS otomatis
+  # dari Let's Encrypt, diteruskan ke panel di 127.0.0.1.
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["domain"]
+    container_name: backupbro-caddy
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy:/data
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "2" }

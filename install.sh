@@ -1,0 +1,417 @@
+#!/bin/sh
+# Pemasang BackupBro.
+#   curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | sh
+#
+# Interaktif secara default. Untuk instalasi tanpa pertanyaan, isi variabel ini
+# dan tambahkan BB_YES=1:
+#   BB_ACCESS=local|domain|private|public   cara membuka panel (default local)
+#   BB_PORT=8080                 port panel (default 9898 untuk public)
+#   BB_DOMAIN=backup.contoh.com  untuk BB_ACCESS=domain
+#   BB_BIND_IP=100.64.0.5        untuk BB_ACCESS=private
+#   BB_PUBLIC_IP=203.0.113.7     untuk BB_ACCESS=public (default: dideteksi)
+#   BB_INSTANCE=nama-vps         nama instance (default: hostname)
+#   BB_ADMIN_USER=admin  BB_ADMIN_PASSWORD=...   (kosong = pakai kode setup di browser)
+#   BB_SOURCE=auto|image|build   image jadi, atau build dari source di server ini
+#   BB_REF=main                  branch/tag source
+#   BB_SRC_DIR=/path/checkout   pakai source lokal, bukan unduhan GitHub (pengembangan)
+#   BB_DIR=/opt/backupbro  BB_IMAGE=ghcr.io/jetorbitdev/backupbro:latest  TZ=Asia/Jakarta
+set -eu
+
+BB_REPO="${BB_REPO:-jetorbitdev/backupbro}"
+BB_REF="${BB_REF:-main}"
+BB_DIR="${BB_DIR:-/opt/backupbro}"
+BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:latest"
+RAW="https://raw.githubusercontent.com/$BB_REPO/$BB_REF"
+
+say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mPerhatian:\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31mGagal:\033[0m %s\n' "$*" >&2; exit 1; }
+
+# Pertanyaan dibaca dari /dev/tty supaya tetap jalan lewat `curl | sh`.
+TTY=""
+if [ -z "${BB_YES:-}" ] && (exec </dev/tty) 2>/dev/null; then TTY=/dev/tty; fi
+
+ask() { # ask VAR "pertanyaan" default
+  _var=$1 _q=$2 _def=$3 _ans=""
+  if [ -n "$TTY" ]; then
+    if [ -n "$_def" ]; then printf '%s [%s]: ' "$_q" "$_def" >/dev/tty; else printf '%s: ' "$_q" >/dev/tty; fi
+    IFS= read -r _ans </dev/tty || _ans=""
+  fi
+  [ -n "$_ans" ] || _ans=$_def
+  eval "$_var=\$_ans"
+}
+
+ask_secret() { # ask_secret VAR "pertanyaan"
+  _var=$1 _q=$2 _ans=""
+  printf '%s: ' "$_q" >/dev/tty
+  stty -echo </dev/tty 2>/dev/null || true
+  IFS= read -r _ans </dev/tty || _ans=""
+  stty echo </dev/tty 2>/dev/null || true
+  printf '\n' >/dev/tty
+  eval "$_var=\$_ans"
+}
+
+confirm() { # confirm "pertanyaan" Y|N
+  [ -n "$TTY" ] || return 0
+  _def=$2
+  if [ "$_def" = Y ]; then printf '%s (Y/n): ' "$1" >/dev/tty; else printf '%s (y/N): ' "$1" >/dev/tty; fi
+  IFS= read -r _a </dev/tty || _a=""
+  [ -n "$_a" ] || _a=$_def
+  case "$_a" in [Yy]*) return 0 ;; *) return 1 ;; esac
+}
+
+port_in_use() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltnH 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1\$"
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -ltn 2>/dev/null | awk '{print $4}' | grep -Eq "[:.]$1\$"
+  else
+    return 1
+  fi
+}
+
+# Port default: yang diberikan lewat BB_PORT, port lama bila mode aksesnya
+# sama, selain itu default mode tersebut.
+port_default() {
+  if [ -n "${BB_PORT:-}" ]; then echo "$BB_PORT"
+  elif [ "$PREV_ACCESS" = "$1" ] && [ -n "$PREV_PORT" ]; then echo "$PREV_PORT"
+  else echo "$2"; fi
+}
+
+valid_port() { case "$1" in '' | *[!0-9]*) return 1 ;; esac; [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+
+private_ips() {
+  command -v ip >/dev/null 2>&1 || return 0
+  ip -4 -o addr show 2>/dev/null | awk '{split($4, a, "/"); print $2, a[1]}' | while read -r dev addr; do
+    case "$addr" in
+      10.* | 192.168.* | 172.1[6-9].* | 172.2[0-9].* | 172.3[01].*) echo "$addr ($dev)" ;;
+      100.6[4-9].* | 100.[7-9][0-9].* | 100.1[01][0-9].* | 100.12[0-7].*) echo "$addr ($dev)" ;;
+    esac
+  done
+}
+
+public_ip() {
+  curl -fsS4 --max-time 4 https://api.ipify.org 2>/dev/null ||
+    curl -fsS4 --max-time 4 https://ifconfig.me 2>/dev/null || true
+}
+
+# ---------------------------------------------------------------- pemeriksaan
+
+[ "$(id -u)" -eq 0 ] || die "jalankan sebagai root (sudo sh install.sh)."
+command -v curl >/dev/null 2>&1 || die "butuh curl."
+
+EXISTING="" PREV_ACCESS="" PREV_PORT=""
+if [ -f "$BB_DIR/.env" ]; then
+  EXISTING=1
+  # Nilai lama jadi default saat installer dijalankan ulang; variabel yang
+  # diberikan langsung saat menjalankan installer tetap menang.
+  while IFS='=' read -r _k _v; do
+    case "$_k" in
+      BB_ACCESS) PREV_ACCESS=$_v; [ -n "${BB_ACCESS:-}" ] || BB_ACCESS=$_v ;;
+      BB_PORT) PREV_PORT=$_v ;;
+      BB_DOMAIN | BB_HOSTNAME | BB_SOURCE | BB_REF | TZ) eval "[ -n \"\${$_k:-}\" ] || $_k=\$_v" ;;
+      BB_LISTEN) [ -n "${BB_BIND_IP:-}" ] || BB_BIND_IP=${_v%:*} ;;
+      BB_TLS_HOSTS) [ -n "${BB_PUBLIC_IP:-}" ] || BB_PUBLIC_IP=${_v%%,*} ;;
+    esac
+  done <"$BB_DIR/.env"
+fi
+
+# ---------------------------------------------------------------- pertanyaan
+
+ACCESS_DEFAULT=1
+case "${BB_ACCESS:-local}" in domain) ACCESS_DEFAULT=2 ;; private) ACCESS_DEFAULT=3 ;; public) ACCESS_DEFAULT=4 ;; esac
+
+if [ -n "$TTY" ]; then
+  cat >/dev/tty <<'EOF'
+
+Dari mana panel BackupBro dibuka?
+  1) Hanya dari server ini (localhost), lewat SSH tunnel. Paling aman.
+  2) Domain dengan HTTPS, misalnya https://backup.contoh.com
+  3) IP jaringan privat, misalnya Tailscale atau WireGuard
+  4) IP publik dengan HTTPS self-signed. Browser menampilkan peringatan sertifikat.
+EOF
+fi
+while :; do
+  ask CHOICE "Pilih" "$ACCESS_DEFAULT"
+  case "$CHOICE" in 1 | 2 | 3 | 4) break ;; esac
+  [ -n "$TTY" ] || die "BB_ACCESS tidak dikenal."
+  echo "Pilih 1, 2, 3, atau 4." >/dev/tty
+done
+
+BB_TLS=off BB_TLS_HOSTS="" BB_PUBLIC_URL="" PROFILES="" USE_CADDY="" DOMAIN=""
+case "$CHOICE" in
+  1)
+    BB_ACCESS=local
+    ask PORT "Port panel di 127.0.0.1" "$(port_default local 8080)"
+    BIND=127.0.0.1
+    ;;
+  2)
+    BB_ACCESS=domain
+    while :; do
+      ask DOMAIN "Domain panel (tanpa https://)" "${BB_DOMAIN:-}"
+      DOMAIN=$(printf '%s' "$DOMAIN" | sed 's#^https\?://##; s#/.*$##')
+      case "$DOMAIN" in *.*) break ;; esac
+      [ -n "$TTY" ] || die "BB_DOMAIN wajib diisi untuk akses domain."
+      echo "Isi domain lengkap, misalnya backup.contoh.com." >/dev/tty
+    done
+    ask PORT "Port internal panel di 127.0.0.1" "$(port_default domain 8080)"
+    BIND=127.0.0.1
+    BB_PUBLIC_URL="https://$DOMAIN"
+    if port_in_use 80 || port_in_use 443; then
+      warn "port 80/443 sudah dipakai (misalnya Nginx, OpenResty, atau 1Panel)."
+      echo "BackupBro tidak memasang Caddy. Arahkan reverse proxy yang sudah ada ke http://127.0.0.1:$PORT untuk $DOMAIN."
+    else
+      USE_CADDY=1
+      PROFILES=domain
+    fi
+    ;;
+  3)
+    BB_ACCESS=private
+    IPS=$(private_ips)
+    FIRST=$(printf '%s\n' "$IPS" | sed -n '1s/ .*//p')
+    if [ -n "$TTY" ] && [ -n "$IPS" ]; then
+      echo "IP privat yang terdeteksi:" >/dev/tty
+      printf '%s\n' "$IPS" | sed 's/^/  /' >/dev/tty
+    fi
+    while :; do
+      ask BIND "IP privat untuk panel" "${BB_BIND_IP:-$FIRST}"
+      case "$BIND" in *.*.*.*) break ;; esac
+      [ -n "$TTY" ] || die "BB_BIND_IP wajib diisi untuk akses IP privat."
+      echo "Isi alamat IPv4, misalnya 100.64.0.5." >/dev/tty
+    done
+    ask PORT "Port panel" "$(port_default private 8080)"
+    BB_PUBLIC_URL="http://$BIND:$PORT"
+    ;;
+  4)
+    BB_ACCESS=public
+    DETECTED=$(public_ip)
+    ask PUBIP "IP publik server ini" "${BB_PUBLIC_IP:-$DETECTED}"
+    [ -n "$PUBIP" ] || die "IP publik tidak terdeteksi. Isi BB_PUBLIC_IP."
+    ask PORT "Port HTTPS panel" "$(port_default public 9898)"
+    BIND=0.0.0.0
+    BB_TLS=self-signed
+    BB_TLS_HOSTS=$PUBIP
+    BB_PUBLIC_URL="https://$PUBIP:$PORT"
+    ;;
+esac
+valid_port "$PORT" || die "port tidak valid: $PORT"
+if port_in_use "$PORT" && ! { [ -n "$EXISTING" ] && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx backupbro; }; then
+  die "port $PORT sudah dipakai program lain. Jalankan ulang dan pilih port lain."
+fi
+BB_LISTEN="$BIND:$PORT"
+
+ask BB_HOSTNAME "Nama instance (tampil di panel dan di snapshot)" "${BB_HOSTNAME:-${BB_INSTANCE:-$(hostname -s 2>/dev/null || hostname)}}"
+case "$BB_HOSTNAME" in *[!A-Za-z0-9._-]*) die "nama instance hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung." ;; esac
+
+ADMIN_USER="${BB_ADMIN_USER:-admin}"
+ADMIN_PASS="${BB_ADMIN_PASSWORD:-}"
+if [ -n "$TTY" ] && [ -z "$ADMIN_PASS" ]; then
+  ask ADMIN_USER "Nama akun admin" "$ADMIN_USER"
+  HINT="minimal 12 karakter, tidak tampil saat diketik"
+  [ -z "$EXISTING" ] || HINT="$HINT; kosongkan untuk tidak mengubah"
+  while :; do
+    ask_secret ADMIN_PASS "Password admin ($HINT)"
+    if [ -z "$ADMIN_PASS" ] && [ -n "$EXISTING" ]; then break; fi
+    if [ "${#ADMIN_PASS}" -lt 12 ]; then echo "Password minimal 12 karakter." >/dev/tty; continue; fi
+    ask_secret ADMIN_PASS2 "Ulangi password"
+    [ "$ADMIN_PASS" = "$ADMIN_PASS2" ] && break
+    echo "Password tidak sama. Ulangi." >/dev/tty
+  done
+fi
+case "$ADMIN_USER" in '' | *[!A-Za-z0-9._-]*) die "nama akun admin hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung." ;; esac
+[ -z "$ADMIN_PASS" ] || [ "${#ADMIN_PASS}" -ge 12 ] || die "BB_ADMIN_PASSWORD minimal 12 karakter."
+
+# Sumber: image jadi bila tersedia, selain itu build dari source.
+SOURCE="${BB_SOURCE:-auto}"
+IMAGE="${BB_IMAGE:-$BB_IMAGE_DEFAULT}"
+if [ "$SOURCE" = auto ]; then
+  if command -v docker >/dev/null 2>&1 && docker manifest inspect "$IMAGE" >/dev/null 2>&1; then
+    SOURCE=image
+  elif ! command -v docker >/dev/null 2>&1 && curl -fsS -o /dev/null "https://ghcr.io/v2/${IMAGE#ghcr.io/}" 2>/dev/null; then
+    SOURCE=image
+  else
+    SOURCE=build
+  fi
+fi
+case "$SOURCE" in
+  image) SOURCE_LABEL="image $IMAGE" ;;
+  build)
+    SOURCE_LABEL="https://github.com/$BB_REPO versi $BB_REF (build di server ini)"
+    [ -z "${BB_SRC_DIR:-}" ] || SOURCE_LABEL="$BB_SRC_DIR (build di server ini)"
+    IMAGE="backupbro:local"
+    ;;
+  *) die "BB_SOURCE tidak dikenal: $SOURCE" ;;
+esac
+
+case "$CHOICE" in
+  1) ACCESS_LABEL="localhost port $PORT, lewat SSH tunnel" ;;
+  2) if [ -n "$USE_CADDY" ]; then ACCESS_LABEL="https://$DOMAIN (Caddy, HTTPS otomatis)"; else ACCESS_LABEL="https://$DOMAIN lewat reverse proxy Anda → 127.0.0.1:$PORT"; fi ;;
+  3) ACCESS_LABEL="IP privat $BIND port $PORT" ;;
+  4) ACCESS_LABEL="IP publik port $PORT, HTTPS self-signed" ;;
+esac
+if [ -n "$ADMIN_PASS" ]; then ADMIN_LABEL="$ADMIN_USER (instance $BB_HOSTNAME)"; elif [ -n "$EXISTING" ]; then ADMIN_LABEL="tidak diubah (instance $BB_HOSTNAME)"; else ADMIN_LABEL="dibuat di browser dengan kode setup (instance $BB_HOSTNAME)"; fi
+
+cat <<EOF
+
+Ringkasan:
+  Folder   : $BB_DIR
+  Akses    : $ACCESS_LABEL
+  Admin    : $ADMIN_LABEL
+  Source   : $SOURCE_LABEL
+EOF
+confirm "Lanjutkan instalasi?" Y || { echo "Dibatalkan."; exit 0; }
+echo
+
+# ---------------------------------------------------------------- instalasi
+
+if ! command -v docker >/dev/null 2>&1; then
+  say "Docker belum terpasang. Memasang dari get.docker.com…"
+  curl -fsSL https://get.docker.com | sh || die "gagal memasang Docker."
+fi
+docker compose version >/dev/null 2>&1 || die "butuh Docker Compose v2 (docker compose)."
+
+mkdir -p "$BB_DIR/data"
+cd "$BB_DIR"
+
+if [ -n "${BB_SRC_DIR:-}" ]; then
+  cp "$BB_SRC_DIR/docker-compose.yml" docker-compose.yml
+else
+  say "Mengunduh docker-compose.yml ($BB_REF)"
+  curl -fsSL "$RAW/docker-compose.yml" -o docker-compose.yml.new || die "gagal mengunduh docker-compose.yml"
+  mv docker-compose.yml.new docker-compose.yml
+fi
+
+if [ "$SOURCE" = build ]; then
+  MEM_KB=$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  if [ "${MEM_KB:-0}" -lt 1500000 ]; then
+    warn "RAM kurang dari 1,5 GB. Build bisa gagal kehabisan memori; tambahkan swap bila perlu."
+  fi
+  rm -rf src.new && mkdir src.new
+  if [ -n "${BB_SRC_DIR:-}" ]; then
+    say "Menyalin source dari $BB_SRC_DIR"
+    (cd "$BB_SRC_DIR" && tar -cf - --exclude=./.git --exclude='*/node_modules' --exclude=./design .) | tar -xf - -C src.new
+  else
+    say "Mengunduh source $BB_REPO ($BB_REF)"
+    curl -fsSL "https://github.com/$BB_REPO/archive/$BB_REF.tar.gz" | tar -xz --strip-components=1 -C src.new || die "gagal mengunduh source."
+  fi
+  rm -rf src && mv src.new src
+  cat > docker-compose.override.yml <<EOF
+# Dibuat install.sh: build image dari ./src, bukan menarik dari registry.
+services:
+  backupbro:
+    image: backupbro:local
+    build:
+      context: ./src
+      args: { VERSION: "$BB_REF" }
+EOF
+else
+  rm -f docker-compose.override.yml
+fi
+
+if [ -n "$USE_CADDY" ]; then
+  mkdir -p caddy
+  cat > Caddyfile <<EOF
+$DOMAIN {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:$PORT
+}
+EOF
+fi
+
+umask 077
+cat > .env <<EOF
+# Dibuat install.sh. Jalankan ulang installer untuk mengubah, atau edit lalu
+# docker compose up -d.
+BB_IMAGE=$IMAGE
+BB_ACCESS=$BB_ACCESS
+BB_LISTEN=$BB_LISTEN
+BB_PORT=$PORT
+BB_PUBLIC_URL=$BB_PUBLIC_URL
+BB_DOMAIN=$DOMAIN
+BB_TLS=$BB_TLS
+BB_TLS_HOSTS=$BB_TLS_HOSTS
+BB_HOSTNAME=$BB_HOSTNAME
+BB_SOURCE=${BB_SOURCE:-auto}
+BB_REF=$BB_REF
+COMPOSE_PROFILES=$PROFILES
+TZ=${TZ:-Asia/Jakarta}
+EOF
+umask 022
+
+if [ "$SOURCE" = build ]; then
+  say "Build image (beberapa menit)"
+  docker compose build backupbro || die "build gagal."
+else
+  say "Menarik image $IMAGE"
+  docker compose pull backupbro || die "gagal menarik image."
+  [ -z "$USE_CADDY" ] || docker compose pull caddy
+fi
+[ -n "$USE_CADDY" ] || docker rm -f backupbro-caddy >/dev/null 2>&1 || true
+
+say "Menjalankan BackupBro"
+docker compose up -d --remove-orphans
+
+say "Menunggu engine siap…"
+i=0
+until docker compose exec -T backupbro test -S /data/run/engine.sock 2>/dev/null; do
+  i=$((i + 1))
+  [ $i -lt 60 ] || die "engine tidak kunjung siap. Lihat: cd $BB_DIR && docker compose logs backupbro"
+  sleep 1
+done
+
+if [ -n "$ADMIN_PASS" ]; then
+  printf '%s' "$ADMIN_PASS" | docker compose exec -T backupbro bbpanel create-admin --username "$ADMIN_USER" ||
+    die "gagal membuat akun admin."
+fi
+ADMIN_PASS="" ADMIN_PASS2=""
+
+if [ "$CHOICE" = 4 ] && command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+  if confirm "Firewall ufw aktif. Buka port $PORT/tcp?" Y; then ufw allow "$PORT/tcp" >/dev/null && say "Port $PORT/tcp dibuka di ufw."; fi
+fi
+
+echo
+echo "BackupBro berjalan."
+echo
+case "$CHOICE" in
+  1)
+    IP=$(public_ip)
+    echo "Panel hanya terbuka di 127.0.0.1:$PORT. Dari laptop Anda:"
+    echo "  ssh -L $PORT:127.0.0.1:$PORT root@${IP:-IP-VPS}"
+    echo "lalu buka http://localhost:$PORT"
+    ;;
+  2)
+    echo "Buka https://$DOMAIN"
+    if [ -n "$USE_CADDY" ]; then
+      echo "Pastikan DNS $DOMAIN mengarah ke server ini dan port 80/443 terbuka; Caddy mengambil sertifikat otomatis."
+    else
+      echo "Contoh konfigurasi Nginx untuk reverse proxy Anda:"
+      cat <<EOF
+  location / {
+    proxy_pass http://127.0.0.1:$PORT;
+    proxy_set_header Host \$host;
+    proxy_set_header X-Forwarded-Proto \$scheme;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_read_timeout 300s;
+  }
+EOF
+    fi
+    ;;
+  3) echo "Buka http://$BIND:$PORT dari perangkat di jaringan privat yang sama." ;;
+  4)
+    echo "Buka https://$PUBIP:$PORT"
+    FP=$(docker compose exec -T backupbro bbengine tls-fingerprint 2>/dev/null || true)
+    if [ -n "$FP" ]; then
+      echo "Browser akan memperingatkan sertifikat self-signed. Terima hanya jika sidik jari SHA-256-nya:"
+      echo "  $FP"
+    fi
+    ;;
+esac
+if [ -s data/setup.token ]; then
+  echo
+  echo "Belum ada akun admin. Masukkan kode setup ini di panel:"
+  echo "  $(cat data/setup.token)"
+fi
+echo
+echo "Perintah berguna:"
+echo "  cd $BB_DIR && docker compose logs -f backupbro     # log"
+echo "  curl -fsSL $RAW/install.sh | sh                     # ubah pengaturan atau perbarui"

@@ -1,9 +1,99 @@
 # BackupBro
 
-Panel backup sederhana untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Backup terjadwal ke storage pilihan Anda, label "Tahan ransomware" untuk tujuan yang terbukti tidak bisa dihapus dari VPS, dan pemulihan penuh ke VPS baru dari Recovery Kit.
+Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Satu container Docker, RAM sekitar 60 MB saat diam, cukup untuk VPS 512 MB.
 
-> BackupBro sedang ditulis ulang dari nol dengan Go serta Bun + Hono. Belum ada yang bisa dipasang.
-
-Desain tampilannya ada di `design/project/`: satu file `.dc.html` per layar, ditambah `canvas.json`.
+- **Sumber:** folder di VPS, volume Docker, MySQL/MariaDB, PostgreSQL, MongoDB, SQLite, serta folder dan database di server lain lewat SSH.
+- **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, rest-server, folder lokal.
+- **Pulihkan:** per file/folder atau per database, ke lokasi asli atau lokasi baru. Bisa juga memulihkan seluruh VPS ke VM baru dari Recovery Kit.
+- **3-2-1-1-0:** Beranda menilai setiap jadwal: 3 salinan, 2 media, 1 offsite, 1 immutable, 0 error.
 
 Idenya terinspirasi dari [Backrest](https://github.com/garethgeorge/backrest), panel web untuk restic karya Gareth George.
+
+## Pasang
+
+Di VPS, sebagai root:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | sh
+```
+
+Installer menanyakan beberapa hal, menampilkan ringkasan, lalu memasang setelah Anda setuju:
+
+1. **Dari mana panel dibuka**
+   1. Hanya dari server ini, lewat SSH tunnel (default, paling aman): `ssh -L 8080:127.0.0.1:8080 root@IP-VPS`, lalu buka `http://localhost:8080`.
+   2. Domain dengan HTTPS: memasang Caddy yang mengambil sertifikat Let's Encrypt otomatis. Kalau port 80/443 sudah dipakai (Nginx, 1Panel, dll.), installer tidak memasang Caddy dan mencetak contoh konfigurasi untuk reverse proxy Anda.
+   3. IP jaringan privat (Tailscale, WireGuard): panel mendengarkan di IP itu saja.
+   4. IP publik dengan HTTPS self-signed: sertifikat dibuat engine, dan installer mencetak sidik jari SHA-256 untuk dicocokkan di browser. Port default 9898. Bila ufw aktif, installer menawarkan membuka port.
+2. **Port**, **nama instance** (tampil di panel dan di snapshot), **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
+3. **Source**: image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia, selain itu build dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
+
+Menjalankan installer lagi memakai jawaban sebelumnya sebagai default, jadi bisa dipakai untuk mengubah cara akses atau memperbarui. Data dan pengaturan backup tidak berubah; password admin hanya diganti bila diisi.
+
+Tanpa pertanyaan (otomasi):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | \
+  BB_YES=1 BB_ACCESS=domain BB_DOMAIN=backup.contoh.com BB_ADMIN_PASSWORD='…' sh
+```
+
+Variabel lengkapnya ada di kepala [install.sh](install.sh). File yang dibuat ada di `/opt/backupbro`: `docker-compose.yml`, `.env` (jawaban installer), `data/`, dan `Caddyfile` bila memakai domain.
+
+Reset password admin: `cd /opt/backupbro && docker compose exec -T backupbro bbpanel create-admin --username admin` lalu ketik password baru dan tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
+
+## Cara kerjanya
+
+```
+browser ─SSH tunnel─▶ panel (Bun + Hono, 127.0.0.1:8080) ─unix socket─▶ engine (Go) ─▶ restic, rclone, ssh, *dump
+```
+
+- **Engine (Go)** memegang jadwal, antrean job, restic, dump database, cek tujuan, verifikasi, notifikasi, dan Recovery Kit. Rahasia disimpan terenkripsi AES-256-GCM di `data/engine.db`.
+- **Panel (Bun + Hono)** menangani login, sesi, dan halaman. Halaman dirender di server dengan sedikit JavaScript per halaman.
+- Satu job berjalan dalam satu waktu. restic dijalankan dengan `nice`/`ionice`. Dump database dialirkan langsung ke restic tanpa file sementara.
+
+Detailnya ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan kontrak engine ↔ panel di [docs/ENGINE-API.md](docs/ENGINE-API.md).
+
+### Tahan ransomware
+
+Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Contohnya bucket S3 dengan Object Lock dan key tanpa izin hapus, atau rest-server mode `--append-only`. Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik lama.
+
+### Recovery Kit
+
+Recovery Kit berisi alamat dan password repository. Simpan di luar VPS. Untuk memulihkan ke VM baru, pasang BackupBro di VM baru, pilih **Pulihkan dari backup yang sudah ada**, lalu tempel isi kit. Konfigurasi jadwal ikut dipulihkan dari snapshot `/backupbro/config.json` di repository.
+
+## Data dan volume
+
+| Path di container | Isi |
+|---|---|
+| `/data` | `engine.db`, `panel.db`, `master.key`, cache restic. **Backup juga folder ini**, atau setidaknya simpan Recovery Kit. |
+| `/host` | Seluruh filesystem host (`/:/host`), untuk membaca data dan memulihkan ke lokasi asli. |
+
+Compose memakai `network_mode: host`, sehingga database yang mendengarkan `127.0.0.1` di host bisa di-dump dengan host `127.0.0.1`. Database di container lain: pakai port yang di-publish ke host.
+
+## Pengembangan
+
+Butuh Go 1.24+ dan Bun 1.3+.
+
+```sh
+# engine
+cd engine && go test ./...           # tes yang memakai restic: set RESTIC_BIN
+BB_DATA=./dev-data BB_HOST_ROOT=/ BB_ENGINE_ADDR=127.0.0.1:18081 go run ./cmd/bbengine serve
+
+# panel (terminal lain)
+cd panel && bun install
+BB_ENGINE_URL=http://127.0.0.1:18081 BB_DATA=../engine/dev-data bun run dev
+# atau tanpa engine sungguhan: bun run mock  (engine palsu dengan data contoh)
+bun test && bun run typecheck
+
+# image
+docker build -t backupbro:dev .
+```
+
+Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar).
+
+## Batasan saat ini
+
+- Login SSH ke server sumber (folder/database jarak jauh) hanya dengan private key.
+- `pg_dump` di image versi 17: server PostgreSQL 18 belum didukung.
+- MongoDB dengan database `*` disimpan sebagai satu arsip, bukan per database.
+- "Unduh PDF" Recovery Kit memakai dialog cetak browser.
+- Google Drive, OneDrive, dan ringkasan harian belum ada.
