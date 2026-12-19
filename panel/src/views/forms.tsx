@@ -1,0 +1,376 @@
+import type { FC } from "hono/jsx";
+import { CheckItem, Icon, Soon } from "./ui";
+
+// ---------- destination: step 1 (type) ----------
+
+const DestChoice: FC<{ kind: string; title: string; desc: string; meta?: string; metaOk?: boolean; pressed?: boolean; small?: boolean; disabled?: boolean }> = (p) => (
+  <button type="button" class={`choice${p.small ? " sm" : ""}`} data-kind={p.kind} aria-pressed={p.pressed ? "true" : "false"} disabled={p.disabled}>
+    <span class="choice-head">
+      <span class="choice-title">
+        {p.title}
+        {p.disabled ? <Soon /> : null}
+      </span>
+      <span class="choice-tick">
+        <Icon name="check" size={12} color="#FFFFFF" stroke={3} />
+      </span>
+    </span>
+    <span class="choice-desc">{p.desc}</span>
+    {p.meta ? <span class={`choice-meta${p.metaOk ? " ok" : ""}`}>{p.meta}</span> : null}
+  </button>
+);
+
+export const DestTypePicker: FC = () => (
+  <div class="stack-lg" id="dest-type-picker">
+    <section aria-labelledby="g-tahan">
+      <div class="group-head ok">
+        <Icon name="lock" size={16} color="#067647" stroke={2.2} />
+        <h2 id="g-tahan">Tahan ransomware · disarankan</h2>
+      </div>
+      <div class="choice-grid mt-12">
+        <DestChoice kind="s3-lock" title="S3 dengan Object Lock" desc="Backblaze B2, Wasabi, AWS S3, atau S3-compatible lain yang mendukung Object Lock." meta="Panduan tersedia per provider" metaOk pressed />
+        <DestChoice kind="rest" title="Server sendiri (append-only)" desc="VPS kedua milik Anda yang menjalankan rest-server dengan mode append-only." meta="Butuh satu server tambahan" />
+      </div>
+    </section>
+    <section aria-labelledby="g-biasa">
+      <div class="group-head warn">
+        <Icon name="warn" size={16} color="#B54708" stroke={2.2} />
+        <h2 id="g-biasa">Tidak tahan ransomware</h2>
+      </div>
+      <p class="small muted mt-4">Bisa dipakai, tapi penyerang yang menguasai VM ini juga bisa menghapus backup di sini.</p>
+      <div class="choice-grid sm mt-12">
+        <DestChoice small kind="s3" title="S3 tanpa Object Lock" desc="Bucket S3 biasa" />
+        <DestChoice small kind="sftp" title="SFTP" desc="Server lain via SSH" />
+        <DestChoice small kind="ftp" title="FTP / FTPS" desc="Hosting atau storage box dengan FTP" />
+        <DestChoice small kind="local" title="Folder lokal" desc="Disk lain di VM ini. Cocok untuk salinan kedua" />
+        <DestChoice small kind="gdrive" title="Google Drive" desc="Login di browser laptop, lalu tempel kodenya di sini" disabled />
+        <DestChoice small kind="onedrive" title="OneDrive" desc="Login di browser laptop, lalu tempel kodenya di sini" disabled />
+      </div>
+    </section>
+  </div>
+);
+
+export const TestPreviewAside: FC = () => (
+  <aside aria-labelledby="cek" class="card split-side stack-md">
+    <h2 id="cek">Yang akan diuji di langkah 2</h2>
+    <p class="small muted">Setelah Anda memasukkan kredensial, BackupBro menguji keempat hal ini sebelum backup pertama berjalan. Hasilnya muncul di langkah 2.</p>
+    <ul class="checklist">
+      <CheckItem state="pending">Bisa menulis ke storage</CheckItem>
+      <CheckItem state="pending">Bisa membaca untuk restore</CheckItem>
+      <CheckItem state="pending">
+        <strong>Tidak</strong> bisa menghapus backup
+      </CheckItem>
+      <CheckItem state="pending">Object Lock aktif, beserta masa retensinya</CheckItem>
+    </ul>
+    <div class="note">Kalau kredensial bisa menghapus, BackupBro menampilkan peringatan dan cara membuat key tanpa izin hapus.</div>
+  </aside>
+);
+
+// ---------- destination: step 2 (connect & test) ----------
+
+const Inp: FC<{ id: string; label: string; name: string; type?: string; hint?: string; placeholder?: string; value?: string; autocomplete?: string; mono?: boolean; secret?: boolean }> = (p) => (
+  <div class="field">
+    <label for={p.id}>{p.label}</label>
+    <input
+      class={`input${p.mono ? " mono" : ""}`}
+      id={p.id}
+      name={p.name}
+      type={p.type ?? "text"}
+      placeholder={p.placeholder}
+      value={p.value}
+      autocomplete={p.autocomplete ?? (p.secret ? "new-password" : "off")}
+      spellcheck={false}
+      data-secret={p.secret ? "1" : undefined}
+      aria-describedby={p.hint ? `${p.id}-h` : undefined}
+    />
+    {p.hint ? (
+      <div class="hint" id={`${p.id}-h`}>
+        {p.hint}
+      </div>
+    ) : null}
+  </div>
+);
+
+export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }) => (
+  <div class="split" id="dest-connect">
+    <section aria-labelledby="dc-h" class="card split-main stack">
+      <h2 id="dc-h">Data koneksi</h2>
+      <Inp id="d-name" name="name" label="Nama tujuan" hint="Nama yang tampil di panel, misalnya Backblaze B2." />
+
+      <div class="stack" data-panel="s3" hidden>
+        <div class="field">
+          <label for="d-provider">Provider</label>
+          <select class="select" id="d-provider" name="provider">
+            <option value="b2">Backblaze B2</option>
+            <option value="wasabi">Wasabi</option>
+            <option value="aws">AWS S3</option>
+            <option value="r2">Cloudflare R2</option>
+            <option value="minio">MinIO</option>
+            <option value="idrive">IDrive e2</option>
+            <option value="other">S3-compatible lain</option>
+          </select>
+        </div>
+        <div class="note" id="d-guide" aria-live="polite"></div>
+        <div class="grid-2">
+          <Inp id="d-region" name="region" label="Region" mono />
+          <Inp id="d-endpoint" name="endpoint" label="Endpoint" mono hint="Tanpa https://" />
+          <Inp id="d-bucket" name="bucket" label="Nama bucket" mono />
+          <Inp id="d-prefix" name="prefix" label="Folder di bucket (opsional)" mono placeholder="contoh: vps-toko-01" />
+          <Inp id="d-key" name="accessKeyId" label="Access key" mono secret />
+          <Inp id="d-secret" name="secretAccessKey" label="Secret key" type="password" secret />
+        </div>
+      </div>
+
+      <div class="stack" data-panel="sftp" hidden>
+        <div class="grid-2">
+          <Inp id="s-host" name="host" label="Host" mono placeholder="backup.example.com" />
+          <Inp id="s-port" name="port" label="Port" type="number" value="22" />
+          <Inp id="s-user" name="user" label="User" mono />
+          <Inp id="s-path" name="path" label="Folder di server" mono placeholder="/home/backup/vps-toko-01" />
+        </div>
+        <Inp id="s-pass" name="password" label="Password (kosongkan bila memakai private key)" type="password" secret />
+        <div class="field">
+          <label for="s-key">Private key (PEM)</label>
+          <textarea class="textarea" id="s-key" name="privateKey" rows={4} data-secret="1" spellcheck={false} placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+        </div>
+      </div>
+
+      <div class="stack" data-panel="ftp" hidden>
+        <div class="grid-2">
+          <Inp id="f-host" name="host" label="Host" mono />
+          <Inp id="f-port" name="port" label="Port" type="number" value="21" />
+          <Inp id="f-user" name="user" label="User" mono />
+          <Inp id="f-pass" name="password" label="Password" type="password" secret />
+          <Inp id="f-path" name="path" label="Folder" mono placeholder="/backup" />
+        </div>
+        <label class="check center">
+          <input type="checkbox" id="f-tls" name="tls" checked />
+          <span>Pakai FTPS (TLS eksplisit)</span>
+        </label>
+      </div>
+
+      <div class="stack" data-panel="rest" hidden>
+        <div class="note">Jalankan rest-server di server kedua dengan opsi --append-only supaya VM ini tidak bisa menghapus backup.</div>
+        <Inp id="r-url" name="url" label="URL rest-server" mono placeholder="https://backup.example.com:8000/toko" />
+        <div class="grid-2">
+          <Inp id="r-user" name="user" label="User" mono />
+          <Inp id="r-pass" name="password" label="Password" type="password" secret />
+        </div>
+      </div>
+
+      <div class="stack" data-panel="local" hidden>
+        <div class="note">Folder lokal ada di VM yang sama. Pakai hanya sebagai salinan kedua, bukan satu-satunya tujuan.</div>
+        <Inp id="l-path" name="path" label="Path di dalam container" mono placeholder="/host/mnt/disk2/backup" hint="Folder host terlihat di bawah /host. Contoh: /host/mnt/disk2/backup." />
+      </div>
+
+      {standaloneEdit ? null : (
+        <details class="more">
+          <summary>Password repository (opsional)</summary>
+          <div class="stack-sm">
+            <Inp id="d-repopass" name="repoPassword" label="Password repository restic" type="password" secret hint="Kosongkan supaya BackupBro membuat password acak yang mudah dibaca. Isi hanya kalau repository sudah ada di alamat ini." />
+          </div>
+        </details>
+      )}
+
+      <div class="actions">
+        <button type="button" class="btn" id="d-test">
+          Uji koneksi
+        </button>
+        <span class="status-line" id="d-test-status" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+
+    <aside aria-labelledby="dc-result-h" class="card split-side stack-md">
+      <h2 id="dc-result-h">Hasil uji</h2>
+      <ul class="checklist" id="d-checklist">
+        <CheckItem state="pending">Bisa menulis ke storage</CheckItem>
+        <CheckItem state="pending">Bisa membaca untuk restore</CheckItem>
+        <CheckItem state="pending">
+          <strong>Tidak</strong> bisa menghapus backup
+        </CheckItem>
+        <CheckItem state="pending">Object Lock atau append-only aktif</CheckItem>
+      </ul>
+      <div id="d-messages" class="stack-sm"></div>
+      <div class="note">Uji koneksi tidak menyimpan apa pun. Tujuan baru disimpan setelah Anda menekan tombol simpan.</div>
+    </aside>
+  </div>
+);
+
+// ---------- job: sources ----------
+
+export const JobSources: FC<{ withTemplates: boolean }> = ({ withTemplates }) => (
+  <div class="stack-lg" id="job-sources">
+    {withTemplates ? (
+      <section aria-labelledby="tpl-h" class="stack-md">
+        <h2 id="tpl-h">Pilih template</h2>
+        <p class="small muted">Template mengisi folder dan database untuk Anda. Semua bisa diubah setelahnya.</p>
+        <div class="choice-grid md" id="tpl-grid"></div>
+      </section>
+    ) : null}
+
+    <section aria-labelledby="src-h" class="card stack">
+      <h2 id="src-h">Isi backup</h2>
+      <div class="field">
+        <label for="j-name">Nama jadwal</label>
+        <input class="input" id="j-name" name="name" required />
+      </div>
+      <div id="discover-area" class="stack-md" hidden></div>
+      <div class="field">
+        <label for="j-paths">Folder di VPS</label>
+        <textarea class="textarea" id="j-paths" rows={4} spellcheck={false} aria-describedby="j-paths-h" placeholder="/var/www/toko"></textarea>
+        <div class="hint" id="j-paths-h">
+          Satu path per baris, path asli di VPS (bukan di dalam container).
+        </div>
+      </div>
+      <details class="more">
+        <summary>Kecualikan file atau folder</summary>
+        <div class="field">
+          <label for="j-excludes">Pola yang dilewati</label>
+          <textarea class="textarea" id="j-excludes" rows={3} spellcheck={false} aria-describedby="j-excludes-h" placeholder="*.log"></textarea>
+          <div class="hint" id="j-excludes-h">
+            Satu pola per baris, format restic --exclude.
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section aria-labelledby="db-h" class="card stack">
+      <div class="row-between">
+        <h2 id="db-h">Database</h2>
+        <button type="button" class="btn btn-sm" id="db-add">
+          + Tambah database
+        </button>
+      </div>
+      <p class="small muted">Database di-dump langsung ke backup tanpa file sementara di disk.</p>
+      <div id="db-list" class="stack"></div>
+    </section>
+
+    <section aria-labelledby="rm-h" class="card stack">
+      <div class="row-between">
+        <h2 id="rm-h">Server lain lewat SSH</h2>
+        <button type="button" class="btn btn-sm" id="rm-add">
+          + Tambah server
+        </button>
+      </div>
+      <p class="small muted">Tarik folder dari server lain. BackupBro login dengan SSH key lalu menyimpan foldernya sebagai arsip tar.</p>
+      <div id="rm-list" class="stack"></div>
+    </section>
+
+    <section aria-labelledby="hook-h" class="card">
+      <details class="more" id="hooks-details">
+        <summary id="hook-h">Langkah sebelum dan sesudah backup</summary>
+        <div class="stack">
+          <p class="small muted">Perintah shell yang dijalankan di container BackupBro (sh -c). Kosongkan bila tidak perlu.</p>
+          <div class="field">
+            <label for="j-before">Sebelum backup</label>
+            <textarea class="textarea" id="j-before" rows={3} spellcheck={false}></textarea>
+          </div>
+          <div class="field">
+            <label for="j-after">Sesudah backup</label>
+            <textarea class="textarea" id="j-after" rows={3} spellcheck={false}></textarea>
+          </div>
+        </div>
+      </details>
+    </section>
+  </div>
+);
+
+// ---------- job: schedule & retention ----------
+
+export const JobSchedule: FC<{ withDestination: boolean; withEnabled?: boolean }> = ({ withDestination, withEnabled }) => (
+  <section aria-labelledby="sch-h" class="card stack" id="job-schedule">
+    <h2 id="sch-h">Jadwal &amp; penyimpanan</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label for="j-freq">Seberapa sering</label>
+        <select class="select" id="j-freq">
+          <option value="hourly">Setiap jam</option>
+          <option value="6h">Setiap 6 jam</option>
+          <option value="12h">Setiap 12 jam</option>
+          <option value="daily">Setiap hari</option>
+          <option value="weekly">Setiap minggu</option>
+          <option value="custom">Kustom (cron)</option>
+        </select>
+      </div>
+      <div class="field" data-freq="daily weekly">
+        <label for="j-time">Jam</label>
+        <input class="input" id="j-time" type="time" value="02:00" step={60} />
+      </div>
+      <div class="field" data-freq="weekly" hidden>
+        <label for="j-dow">Hari</label>
+        <select class="select" id="j-dow">
+          <option value="0">Minggu</option>
+          <option value="1">Senin</option>
+          <option value="2">Selasa</option>
+          <option value="3">Rabu</option>
+          <option value="4">Kamis</option>
+          <option value="5">Jumat</option>
+          <option value="6">Sabtu</option>
+        </select>
+      </div>
+      <div class="field" data-freq="custom" hidden>
+        <label for="j-cron">Ekspresi cron</label>
+        <input class="input mono" id="j-cron" placeholder="0 2 * * *" aria-describedby="j-cron-h" spellcheck={false} />
+        <div class="hint" id="j-cron-h">
+          Menit, jam, tanggal, bulan, hari. Zona waktu mengikuti pengaturan di halaman Lanjutan.
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="j-ret">Simpan titik pemulihan</label>
+        <select class="select" id="j-ret">
+          <option value="d7">7 hari terakhir</option>
+          <option value="d14">14 hari terakhir</option>
+          <option value="d30">30 hari terakhir</option>
+          <option value="w8">8 minggu terakhir</option>
+          <option value="d30m12">30 hari + 12 bulan</option>
+          <option value="last10">10 backup terakhir</option>
+          <option value="custom">Atur sendiri</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid-2" id="j-ret-custom" hidden>
+      <div class="field">
+        <label for="j-keep-last">Backup terakhir</label>
+        <input class="input" id="j-keep-last" type="number" min={0} value="0" />
+      </div>
+      <div class="field">
+        <label for="j-keep-hourly">Per jam</label>
+        <input class="input" id="j-keep-hourly" type="number" min={0} value="0" />
+      </div>
+      <div class="field">
+        <label for="j-keep-daily">Harian</label>
+        <input class="input" id="j-keep-daily" type="number" min={0} value="0" />
+      </div>
+      <div class="field">
+        <label for="j-keep-weekly">Mingguan</label>
+        <input class="input" id="j-keep-weekly" type="number" min={0} value="0" />
+      </div>
+      <div class="field">
+        <label for="j-keep-monthly">Bulanan</label>
+        <input class="input" id="j-keep-monthly" type="number" min={0} value="0" />
+      </div>
+    </div>
+    <p class="small muted">Titik pemulihan yang lebih tua dari aturan ini dibersihkan otomatis. Pada tujuan dengan Object Lock, pembersihan menunggu masa kunci habis.</p>
+
+    {withDestination ? (
+      <div class="field">
+        <label for="j-dest">Tujuan utama</label>
+        <select class="select" id="j-dest"></select>
+      </div>
+    ) : null}
+    <fieldset>
+      <legend>Salinan ke tujuan kedua (3-2-1)</legend>
+      <div id="j-copies" class="stack-sm"></div>
+      <p class="hint" id="j-copies-empty" hidden>
+        Belum ada tujuan lain. Tambahkan nanti di halaman Tujuan backup supaya backup punya salinan kedua.
+      </p>
+    </fieldset>
+    {withEnabled ? (
+      <label class="check center">
+        <input type="checkbox" id="j-enabled" checked />
+        <span>Jadwal aktif</span>
+      </label>
+    ) : null}
+  </section>
+);
