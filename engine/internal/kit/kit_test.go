@@ -94,6 +94,7 @@ func TestFromAddress(t *testing.T) {
 		cfg  model.DestConfig
 	}{
 		{"s3:https://s3.eu-central-1.wasabisys.com/b/pre/fix", model.DestS3, model.DestConfig{Endpoint: "s3.eu-central-1.wasabisys.com", Bucket: "b", Prefix: "pre/fix", Region: "eu-central-1", Provider: "wasabi"}},
+		{"s3:https://0123abcd.r2.cloudflarestorage.com/backup/vps1", model.DestS3, model.DestConfig{Endpoint: "0123abcd.r2.cloudflarestorage.com", Bucket: "backup", Prefix: "vps1", Region: "auto", Provider: "r2"}},
 		{"s3:http://minio.lan:9000/bucket", model.DestS3, model.DestConfig{Endpoint: "http://minio.lan:9000", Bucket: "bucket", Provider: "other"}},
 		{"sftp:backup@10.0.0.5:/srv/restic", model.DestSFTP, model.DestConfig{Host: "10.0.0.5", Port: 22, User: "backup", Path: "/srv/restic"}},
 		{"sftp://backup@10.0.0.5:2222//srv/restic", model.DestSFTP, model.DestConfig{Host: "10.0.0.5", Port: 2222, User: "backup", Path: "/srv/restic"}},

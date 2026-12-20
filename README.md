@@ -56,7 +56,7 @@ Detailnya ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan kontrak engin
 
 ### Tahan ransomware
 
-Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Contohnya bucket S3 dengan Object Lock dan key tanpa izin hapus, atau rest-server mode `--append-only`. Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik lama.
+Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Contohnya bucket S3 dengan Object Lock dan key tanpa izin hapus, bucket Cloudflare R2 dengan bucket lock rule (token R2 selalu bisa menghapus, jadi bucket lock satu-satunya perlindungan), atau rest-server mode `--append-only`. Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik lama.
 
 ### Recovery Kit
 

@@ -47,7 +47,12 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
   let protTitle = "Perlindungan";
   let protValue = "Tidak ada";
   let protNote = "Backup bisa dihapus dari VM ini";
-  if (d.type === "s3") {
+  const r2 = d.type === "s3" && (d.config.provider === "r2" || String(d.config.endpoint ?? "").includes(".r2.cloudflarestorage.com"));
+  if (r2) {
+    protTitle = "Bucket lock R2";
+    protValue = !ch ? "Belum diuji" : ch.canDelete ? "Tidak aktif" : "Aktif";
+    protNote = !ch || ch.canDelete ? "Settings → Bucket lock rules" : "Objek tidak bisa dihapus";
+  } else if (d.type === "s3") {
     protTitle = "Object Lock";
     protValue = lock?.enabled ? `Aktif · ${lock.days} hari` : "Tidak aktif";
     protNote = lock?.enabled ? `Mode ${lock.mode.toLowerCase()}` : "Bucket tanpa kunci";
@@ -109,7 +114,9 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
                   </>
                 )}
               </CheckItem>
-              {d.type === "s3" ? (
+              {r2 ? (
+                <CheckItem state={ch.canDelete ? "warn" : "ok"}>{ch.canDelete ? "Bucket lock R2 tidak aktif" : "Bucket lock R2 aktif"}</CheckItem>
+              ) : d.type === "s3" ? (
                 <CheckItem state={lock?.enabled ? "ok" : "warn"}>{lock?.enabled ? `Object Lock aktif, retensi ${lock.days} hari` : "Object Lock tidak aktif"}</CheckItem>
               ) : d.type === "rest" ? (
                 <CheckItem state={ch.appendOnly ? "ok" : "warn"}>{ch.appendOnly ? "Mode append-only aktif" : "Mode append-only tidak aktif"}</CheckItem>
@@ -126,7 +133,9 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
               {ch.immutable
                 ? `Penyerang yang menguasai VM ini tidak bisa menghapus atau mengubah backup di sini${lock?.enabled ? ` sampai masa kunci ${lock.days} hari habis` : ""}. Karena itu, kredensial di VM ini sengaja dibuat tanpa izin hapus.`
                 : ch.canDelete
-                  ? "Kredensial ini bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Buat key tanpa izin hapus, atau aktifkan Object Lock, lalu ganti kredensial."
+                  ? r2
+                    ? "Token R2 selalu bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Aktifkan bucket lock di bucket ini (Settings → Bucket lock rules), lalu uji ulang."
+                    : "Kredensial ini bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Buat key tanpa izin hapus, atau aktifkan Object Lock, lalu ganti kredensial."
                   : "Kredensial tidak bisa menghapus, tetapi storage ini belum terbukti tahan ransomware."}
             </div>
             {ch.messages.map((m) => (

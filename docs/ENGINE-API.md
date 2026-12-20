@@ -119,7 +119,7 @@ Config per type (field rahasia ada di `secrets`):
 
 | type | config | secrets |
 |---|---|---|
-| `s3` | `endpoint` (contoh `s3.us-west-004.backblazeb2.com`), `bucket`, `prefix`, `region`, `provider` (`b2`\|`wasabi`\|`aws`\|`minio`\|`other`) | `accessKeyId`, `secretAccessKey` |
+| `s3` | `endpoint` (contoh `s3.us-west-004.backblazeb2.com`), `bucket`, `prefix`, `region`, `provider` (`b2`\|`wasabi`\|`aws`\|`r2`\|`minio`\|`other`; R2: endpoint `ACCOUNT_ID.r2.cloudflarestorage.com`, region `auto`) | `accessKeyId`, `secretAccessKey` |
 | `sftp` | `host`, `port` (22), `user`, `path` | `password` atau `privateKey` (PEM) |
 | `ftp` | `host`, `port` (21), `user`, `path`, `tls` (bool, explicit FTPS) | `password` |
 | `rest` | `url` (contoh `https://backup.example.com:8000/toko`), `user` | `password` |

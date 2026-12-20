@@ -115,8 +115,16 @@ func normalizeDest(typ string, c *model.DestConfig) error {
 			return badRequest("Endpoint S3 wajib diisi")
 		}
 		c.Prefix = strings.Trim(c.Prefix, "/")
-		if c.Provider == "" {
+		if c.Provider == "" || c.Provider == "other" {
 			c.Provider = kit.GuessProvider(c.Endpoint)
+		}
+		if c.Provider == "r2" {
+			if strings.Contains(c.Endpoint, "ACCOUNT_ID") {
+				return badRequest("Ganti ACCOUNT_ID di endpoint dengan account ID Cloudflare Anda")
+			}
+			if c.Region == "" {
+				c.Region = "auto"
+			}
 		}
 	case model.DestSFTP, model.DestFTP:
 		if c.Host == "" || c.User == "" {

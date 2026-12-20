@@ -50,6 +50,8 @@ func ProviderLabel(cfg model.DestConfig) string {
 		return "Amazon S3"
 	case "minio":
 		return "MinIO"
+	case "r2":
+		return "Cloudflare R2"
 	}
 	return "S3"
 }
@@ -64,6 +66,8 @@ func GuessProvider(endpoint string) string {
 		return "wasabi"
 	case strings.Contains(e, "amazonaws.com"):
 		return "aws"
+	case strings.Contains(e, ".r2.cloudflarestorage.com"):
+		return "r2"
 	}
 	return "other"
 }
@@ -240,6 +244,9 @@ func FromAddress(addr string) (string, model.DestConfig, error) {
 		}
 		cfg.Provider = GuessProvider(cfg.Endpoint)
 		cfg.Region = s3Region(cfg.Endpoint)
+		if cfg.Provider == "r2" {
+			cfg.Region = "auto"
+		}
 		return model.DestS3, cfg, nil
 	case strings.HasPrefix(addr, "sftp://"):
 		u, err := url.Parse(addr)

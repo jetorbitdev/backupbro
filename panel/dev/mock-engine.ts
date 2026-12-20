@@ -333,7 +333,7 @@ function sourcesLabel(j: Job): string {
 
 function storageLabel(d: StoredDest): string {
   const lock = d.check?.objectLock;
-  const base = d.type === "s3" ? ({ b2: "Backblaze B2", wasabi: "Wasabi", aws: "AWS S3", minio: "MinIO" } as Record<string, string>)[String(d.config.provider)] ?? "S3" : { sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal" }[d.type] ?? d.type;
+  const base = d.type === "s3" ? ({ b2: "Backblaze B2", wasabi: "Wasabi", aws: "AWS S3", r2: "Cloudflare R2", minio: "MinIO" } as Record<string, string>)[String(d.config.provider)] ?? "S3" : { sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal" }[d.type] ?? d.type;
   return lock?.enabled ? `${base} · Object Lock ${lock.days} hari` : d.check?.appendOnly ? `${base} · append-only` : base;
 }
 

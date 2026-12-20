@@ -32,7 +32,7 @@ func probeS3(ctx context.Context, cfg model.DestConfig, sec model.Secrets, _ Opt
 	client, err := minio.New(host, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure: secure,
-		Region: strings.TrimSpace(cfg.Region),
+		Region: clientRegion(cfg),
 		// minio-go retries 10 times with backoff by default, which would
 		// swallow the whole probe timeout on an unreachable endpoint.
 		MaxRetries: 2,
@@ -71,19 +71,27 @@ func probeS3(ctx context.Context, cfg model.DestConfig, sec model.Secrets, _ Opt
 		res.CanRead = true
 	}
 
+	r2 := cfg.IsR2()
+	r2Locked := false
 	err = client.RemoveObject(ctx, bucket, key, minio.RemoveObjectOptions{})
 	switch {
 	case err == nil:
 		res.CanDelete = true
 	case s3Code(err) == "":
 		return s3Error(ctx, host, bucket, err)
+	case s3Code(err) == "ObjectLockedByBucketPolicy":
+		r2Locked = true
 	case !isS3AccessDenied(err):
 		say(res, "Hapus objek ditolak server (%s); dianggap tidak bisa menghapus.", s3Code(err))
 	}
 
-	lock, err := s3ObjectLock(ctx, client, bucket)
-	if err != nil {
-		return s3Error(ctx, host, bucket, err)
+	// R2 has no S3 Object Lock API; its bucket lock rules only show up as
+	// a refused delete (ObjectLockedByBucketPolicy).
+	var lock *model.ObjectLock
+	if !r2 {
+		if lock, err = s3ObjectLock(ctx, client, bucket); err != nil {
+			return s3Error(ctx, host, bucket, err)
+		}
 	}
 	res.ObjectLock = lock
 	locked := lock != nil && lock.Days > 0
@@ -95,6 +103,18 @@ func probeS3(ctx context.Context, cfg model.DestConfig, sec model.Secrets, _ Opt
 	}
 
 	res.Immutable = !res.CanDelete || locked
+
+	if r2 {
+		if res.CanDelete {
+			say(res, "Token R2 selalu bisa menghapus objek, jadi perlindungan ransomware di R2 datang dari bucket lock. Di dashboard Cloudflare: R2 → bucket ini → Settings → Bucket lock rules → Add rule, tanpa prefix (atau prefix = folder di bucket), retensi misalnya 30 hari. Lalu uji lagi.")
+		} else if r2Locked {
+			say(res, "Bucket lock R2 aktif: objek di bucket ini tidak bisa dihapus sampai masa retensinya lewat.")
+		}
+		if !res.CanDelete {
+			say(res, "File uji kecil tertinggal di %s karena tidak bisa dihapus. Ini aman.", key)
+		}
+		return nil
+	}
 
 	if !res.CanDelete {
 		say(res, "Key ini tidak bisa menghapus objek. Bagus.")
@@ -148,6 +168,16 @@ func s3ObjectLock(ctx context.Context, client *minio.Client, bucket string) (*mo
 		}
 	}
 	return lock, nil
+}
+
+// clientRegion is the signing region. R2 signs with "auto"; leaving it empty
+// would make minio-go look the bucket location up first.
+func clientRegion(cfg model.DestConfig) string {
+	r := strings.TrimSpace(cfg.Region)
+	if r == "" && cfg.IsR2() {
+		return "auto"
+	}
+	return r
 }
 
 // parseS3Endpoint accepts "host", "host:port", "https://host" or
@@ -242,7 +272,7 @@ func CanOpen(ctx context.Context, typ string, cfg model.DestConfig, sec model.Se
 	client, err := minio.New(host, &minio.Options{
 		Creds:      credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure:     secure,
-		Region:     strings.TrimSpace(cfg.Region),
+		Region:     clientRegion(cfg),
 		MaxRetries: 1,
 	})
 	if err != nil {

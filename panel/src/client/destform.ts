@@ -5,7 +5,7 @@ export type Kind = "s3-lock" | "rest" | "s3" | "sftp" | "ftp" | "local";
 
 interface S3Preset {
   label: string;
-  provider: "b2" | "wasabi" | "aws" | "minio" | "other";
+  provider: "b2" | "wasabi" | "aws" | "r2" | "minio" | "other";
   region: string;
   endpoint: (region: string) => string;
   keyLabel: string;
@@ -43,12 +43,12 @@ export const S3_PRESETS: Record<string, S3Preset> = {
   },
   r2: {
     label: "Cloudflare R2",
-    provider: "other",
+    provider: "r2",
     region: "auto",
     endpoint: () => "ACCOUNT_ID.r2.cloudflarestorage.com",
     keyLabel: "Access key ID",
     secretLabel: "Secret access key",
-    guide: "Buat API token R2 dengan izin Object Read & Write untuk bucket ini. Ganti ACCOUNT_ID di endpoint dengan account ID Cloudflare Anda. R2 belum mendukung Object Lock lewat API S3.",
+    guide: "Di dashboard Cloudflare: R2 → Manage API tokens → buat token dengan izin Object Read & Write khusus bucket ini, lalu salin Access Key ID dan Secret Access Key. Ganti ACCOUNT_ID di endpoint dengan account ID Anda (bucket di jurisdiksi EU: ACCOUNT_ID.eu.r2.cloudflarestorage.com). Region biarkan auto. Token R2 selalu bisa menghapus, jadi supaya tahan ransomware aktifkan bucket lock: bucket → Settings → Bucket lock rules → Add rule tanpa prefix, retensi misalnya 30 hari.",
   },
   minio: {
     label: "MinIO",
@@ -123,13 +123,16 @@ function checkRow(state: "ok" | "bad" | "warn", text: string | Node): HTMLLIElem
   return h("li", {}, icon(state === "ok" ? "check" : state === "warn" ? "warn" : "x", 18, color, 2.4), h("span", {}, text));
 }
 
-export function renderCheck(list: HTMLElement, msgs: HTMLElement, check: DestCheck, type: DestType, wantLock: boolean): void {
+export function renderCheck(list: HTMLElement, msgs: HTMLElement, check: DestCheck, type: DestType, wantLock: boolean, provider = ""): void {
+  const r2 = type === "s3" && provider === "r2";
   const rows: HTMLLIElement[] = [
     checkRow(check.canWrite ? "ok" : "bad", check.canWrite ? "Bisa menulis ke storage" : "Tidak bisa menulis ke storage"),
     checkRow(check.canRead ? "ok" : "bad", check.canRead ? "Bisa membaca untuk restore" : "Tidak bisa membaca"),
     checkRow(check.canDelete ? "warn" : "ok", check.canDelete ? "Bisa menghapus backup" : h("span", {}, h("strong", {}, "Tidak"), " bisa menghapus backup")),
   ];
-  if (type === "s3") {
+  if (r2) {
+    rows.push(checkRow(check.canDelete ? "warn" : "ok", check.canDelete ? "Bucket lock R2 tidak aktif untuk folder ini" : "Bucket lock R2 aktif"));
+  } else if (type === "s3") {
     const l = check.objectLock;
     rows.push(checkRow(l?.enabled ? "ok" : "warn", l?.enabled ? `Object Lock aktif, retensi ${l.days} hari (${l.mode.toLowerCase()})` : "Object Lock tidak aktif"));
   } else if (type === "rest") {
@@ -142,9 +145,11 @@ export function renderCheck(list: HTMLElement, msgs: HTMLElement, check: DestChe
   const out: HTMLElement[] = [];
   if (check.error) out.push(h("div", { class: "form-error", role: "alert" }, check.error));
   if (check.immutable) out.push(h("div", { class: "form-ok" }, "Tahan ransomware: backup di sini tidak bisa dihapus dari VM ini."));
+  else if (check.canDelete && check.ok && r2)
+    out.push(h("div", { class: "banner banner-warn" }, h("div", { class: "banner-text" }, "Token R2 selalu bisa menghapus backup, jadi penyerang yang menguasai VM ini juga bisa. Aktifkan bucket lock di bucket ini (Settings → Bucket lock rules), lalu uji lagi.")));
   else if (check.canDelete && check.ok)
     out.push(h("div", { class: "banner banner-warn" }, h("div", { class: "banner-text" }, "Kredensial ini bisa menghapus backup. Penyerang yang menguasai VM ini juga bisa. Sebaiknya buat key baru tanpa izin hapus, lalu uji lagi.")));
-  if (wantLock && type === "s3" && check.ok && !check.objectLock?.enabled)
+  if (wantLock && type === "s3" && !r2 && check.ok && !check.objectLock?.enabled)
     out.push(h("div", { class: "banner banner-warn" }, h("div", { class: "banner-text" }, "Bucket ini belum memakai Object Lock. Aktifkan Object Lock saat membuat bucket (tidak bisa diaktifkan belakangan di sebagian provider), atau pilih S3 tanpa Object Lock.")));
   if (check.repoInitialized) out.push(h("div", { class: "note" }, "Sudah ada repository restic di alamat ini. Isi password repository yang lama supaya BackupBro bisa memakainya."));
   for (const m of check.messages) out.push(h("div", { class: "small muted" }, m));
@@ -253,7 +258,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
         break;
     }
     for (const el of $$<HTMLInputElement>("[data-secret]", root)) el.placeholder = "Tersimpan. Kosongkan jika tidak diganti.";
-    if (opts.initial.check) renderCheck(list, msgs, opts.initial.check, opts.initial.type, false);
+    if (opts.initial.check) renderCheck(list, msgs, opts.initial.check, opts.initial.type, false, String(c.provider ?? ""));
   }
   setKind(kind);
 
@@ -307,7 +312,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
     return { name, type, config, secrets };
   };
 
-  const showCheck = (c: DestCheck) => renderCheck(list, msgs, c, KIND_TYPE[kind], kind === "s3-lock");
+  const showCheck = (c: DestCheck) => renderCheck(list, msgs, c, KIND_TYPE[kind], kind === "s3-lock", KIND_TYPE[kind] === "s3" ? preset().provider : "");
 
   $<HTMLButtonElement>("#d-test", root)?.addEventListener("click", (e) => {
     const v = collect();

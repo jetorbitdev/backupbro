@@ -2,7 +2,10 @@
 // and the HTTP API. JSON tags follow docs/ENGINE-API.md.
 package model
 
-import "time"
+import (
+	"strings"
+	"time"
+)
 
 // Destination types.
 const (
@@ -33,6 +36,13 @@ type DestConfig struct {
 	TLS  bool   `json:"tls,omitempty"`
 	// rest
 	URL string `json:"url,omitempty"`
+}
+
+// IsR2 reports whether an S3 config points at Cloudflare R2. Destinations
+// saved before R2 became its own provider have provider "other", so the
+// endpoint is checked too.
+func (c DestConfig) IsR2() bool {
+	return c.Provider == "r2" || strings.Contains(strings.ToLower(c.Endpoint), ".r2.cloudflarestorage.com")
 }
 
 // View returns the config fields for the given type, always including the

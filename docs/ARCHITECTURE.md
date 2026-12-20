@@ -68,14 +68,16 @@ Engine menilai setiap jadwal terhadap aturan ini dan menampilkannya di Beranda:
 | **3** salinan | Data asli + minimal 2 salinan backup (tujuan utama + minimal 1 tujuan salinan). |
 | **2** media | Tujuan-tujuannya berbeda jenis atau berbeda host/provider. |
 | **1** offsite | Minimal satu tujuan bukan folder lokal di VM ini. |
-| **1** immutable | Minimal satu tujuan lolos cek "tidak bisa menghapus" (S3 Object Lock / key tanpa izin hapus, rest-server append-only). |
+| **1** immutable | Minimal satu tujuan lolos cek "tidak bisa menghapus" (S3 Object Lock / key tanpa izin hapus, bucket lock Cloudflare R2, rest-server append-only). |
 | **0** error | `restic check` terakhir lolos, uji restore terakhir (≤ 35 hari) lolos, dan run terakhir tidak gagal. |
 
 Salinan ke tujuan kedua memakai `restic copy` setelah backup utama berhasil, sehingga isi snapshot identik.
 
 ### Tujuan immutable dan lock restic
 
-Key tanpa izin hapus (S3 Object Lock) membuat restic tidak bisa menghapus file lock-nya sendiri. Akibatnya:
+Cloudflare R2 tidak punya API Object Lock S3 dan token R2 selalu boleh menghapus. Perlindungannya berasal dari bucket lock rules, yang hanya terlihat dari hapus yang ditolak (`403 ObjectLockedByBucketPolicy`). Cek tujuan R2 karena itu melewati `GetObjectLockConfiguration` dan menilai immutable dari hasil hapus file uji. Provider `r2` ditebak dari endpoint `*.r2.cloudflarestorage.com` (juga untuk tujuan lama ber-provider `other`), memakai region `auto`, dan rclone provider `Cloudflare` untuk tujuan salinan.
+
+Key tanpa izin hapus (S3 Object Lock, atau bucket lock R2) membuat restic tidak bisa menghapus file lock-nya sendiri. Akibatnya:
 
 - Backup tetap berhasil; log berisi peringatan `Remove(<lock/…>) failed`. Ini wajar.
 - Engine tidak pernah menjalankan `forget`/`prune` di tujuan seperti ini. Pembersihan titik lama dilakukan dari luar VM (lifecycle rule di provider, atau mesin lain dengan key yang boleh menghapus).

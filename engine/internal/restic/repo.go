@@ -114,7 +114,10 @@ func (c *Client) Open(ctx context.Context, d model.Destination, secondary bool) 
 		r.URL = cfg.Path
 	case model.DestS3:
 		if secondary {
-			provider := map[string]string{"aws": "AWS", "wasabi": "Wasabi", "minio": "Minio"}[cfg.Provider]
+			provider := map[string]string{"aws": "AWS", "wasabi": "Wasabi", "minio": "Minio", "r2": "Cloudflare"}[cfg.Provider]
+			if cfg.IsR2() {
+				provider = "Cloudflare"
+			}
 			if provider == "" {
 				provider = "Other"
 			}
@@ -129,6 +132,9 @@ func (c *Client) Open(ctx context.Context, d model.Destination, secondary bool) 
 		}
 		r.URL = Address(d.Type, cfg)
 		r.Env = []string{"AWS_ACCESS_KEY_ID=" + d.Secrets["accessKeyId"], "AWS_SECRET_ACCESS_KEY=" + d.Secrets["secretAccessKey"]}
+		if cfg.Region == "" && cfg.IsR2() {
+			cfg.Region = "auto"
+		}
 		if cfg.Region != "" {
 			r.Env = append(r.Env, "AWS_DEFAULT_REGION="+cfg.Region)
 		}

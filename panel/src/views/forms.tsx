@@ -27,7 +27,7 @@ export const DestTypePicker: FC = () => (
         <h2 id="g-tahan">Tahan ransomware · disarankan</h2>
       </div>
       <div class="choice-grid mt-12">
-        <DestChoice kind="s3-lock" title="S3 dengan Object Lock" desc="Backblaze B2, Wasabi, AWS S3, atau S3-compatible lain yang mendukung Object Lock." meta="Panduan tersedia per provider" metaOk pressed />
+        <DestChoice kind="s3-lock" title="S3 dengan Object Lock" desc="Backblaze B2, Wasabi, AWS S3, Cloudflare R2 (bucket lock), atau S3-compatible lain yang mendukung Object Lock." meta="Panduan tersedia per provider" metaOk pressed />
         <DestChoice kind="rest" title="Server sendiri (append-only)" desc="VPS kedua milik Anda yang menjalankan rest-server dengan mode append-only." meta="Butuh satu server tambahan" />
       </div>
     </section>
@@ -59,7 +59,7 @@ export const TestPreviewAside: FC = () => (
       <CheckItem state="pending">
         <strong>Tidak</strong> bisa menghapus backup
       </CheckItem>
-      <CheckItem state="pending">Object Lock aktif, beserta masa retensinya</CheckItem>
+      <CheckItem state="pending">Object Lock atau bucket lock aktif, beserta masa retensinya</CheckItem>
     </ul>
     <div class="note">Kalau kredensial bisa menghapus, BackupBro menampilkan peringatan dan cara membuat key tanpa izin hapus.</div>
   </aside>
