@@ -117,6 +117,12 @@ func TestCloudflareInspect(t *testing.T) {
 	if err != nil || res.AccountID != "acc1" || len(res.Buckets) != 1 || res.Buckets[0].Name != "lama" {
 		t.Fatalf("%+v %v", res, err)
 	}
+	// An account without buckets must give [], not null (the panel maps it).
+	f.buckets = nil
+	res, err = e.CloudflareInspect(context.Background(), CFInspectInput{Token: "setup-token"})
+	if raw, _ := json.Marshal(res); err != nil || !strings.Contains(string(raw), `"buckets":[]`) {
+		t.Fatalf("%s %v", raw, err)
+	}
 	// Several accounts: the panel must pick one first.
 	f.accounts = append(f.accounts, cloudflare.Account{ID: "acc2", Name: "Lain"})
 	res, err = e.CloudflareInspect(context.Background(), CFInspectInput{Token: "setup-token"})

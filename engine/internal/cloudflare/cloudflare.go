@@ -128,6 +128,9 @@ type Account struct {
 func (c *Client) Accounts(ctx context.Context) ([]Account, error) {
 	var out []Account
 	_, err := c.do(ctx, http.MethodGet, "/accounts", url.Values{"per_page": {"50"}}, "", nil, &out)
+	if out == nil {
+		out = []Account{} // JSON [] for the panel, never null
+	}
 	return out, err
 }
 
@@ -141,7 +144,7 @@ type Bucket struct {
 
 // Buckets lists all R2 buckets of an account in one jurisdiction.
 func (c *Client) Buckets(ctx context.Context, account, jurisdiction string) ([]Bucket, error) {
-	var all []Bucket
+	all := []Bucket{} // an account without buckets is JSON [], never null
 	cursor := ""
 	for range 20 {
 		q := url.Values{"per_page": {"1000"}}

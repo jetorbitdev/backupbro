@@ -69,13 +69,13 @@ export function mountCloudflare(root: HTMLElement, hostname: string, hooks: Clou
     const res = await api<CFInspect>("POST", "/api/cloudflare/r2/inspect", { token: token.value, accountId: currentAccount(), jurisdiction: jur.value });
     if (!res.accountId) {
       // several accounts: let the user pick, then read the buckets
-      accountSel.replaceChildren(...res.accounts.map((a) => h("option", { value: a.id }, `${a.name} (${a.id.slice(0, 8)}…)`)));
+      accountSel.replaceChildren(...(res.accounts ?? []).map((a) => h("option", { value: a.id }, `${a.name} (${a.id.slice(0, 8)}…)`)));
       el("cf-account-field").hidden = false;
       setStatus(inspectStatus, "Token ini bisa mengakses beberapa akun. Pilih akun, lalu tekan tombolnya lagi.");
       return;
     }
     account = res.accountId;
-    const names = res.buckets.map((b) => b.name);
+    const names = (res.buckets ?? []).map((b) => b.name);
     bucketSel.replaceChildren(h("option", { value: NEW }, "Buat bucket baru"), ...names.map((n) => h("option", { value: n }, n)));
     const suggested = newBucket.value;
     if (names.includes(suggested)) bucketSel.value = suggested;
@@ -126,7 +126,7 @@ export function mountCloudflare(root: HTMLElement, hostname: string, hooks: Clou
         token.value = "";
         setStatus(setupStatus, "R2 siap.", "ok");
         result.replaceChildren(
-          ...res.messages.map((m) => h("div", { class: "small muted" }, m)),
+          ...(res.messages ?? []).map((m) => h("div", { class: "small muted" }, m)),
           h(
             "div",
             { class: "banner banner-warn" },
