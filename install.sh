@@ -277,7 +277,87 @@ echo
 
 # ---------------------------------------------------------------- instalasi
 
+is_proxmox() { [ -d /etc/pve ] || command -v pveversion >/dev/null 2>&1; }
+
+# Nonaktifkan repo enterprise Proxmox (butuh langganan; tanpa itu apt-get
+# update gagal 401). Format .list dikomentari, format deb822 (.sources) diberi
+# "Enabled: no". Salinan asli disimpan sebagai *.bak-backupbro.
+pve_disable_enterprise() {
+  for _f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    if [ ! -f "$_f" ] || ! grep -q 'enterprise\.proxmox\.com' "$_f"; then continue; fi
+    cp -p "$_f" "$_f.bak-backupbro"
+    case "$_f" in
+      *.sources)
+        awk '
+          function flush(  i) {
+            if (!n) return
+            if (ent) {
+              for (i = 1; i <= n; i++) if (blk[i] ~ /^Enabled:/) { blk[i] = "Enabled: no"; en = 1 }
+              if (!en) blk[++n] = "Enabled: no"
+            }
+            for (i = 1; i <= n; i++) print blk[i]
+            n = 0; ent = 0; en = 0
+          }
+          /^[ \t]*$/ { flush(); print; next }
+          { blk[++n] = $0; if ($0 ~ /enterprise\.proxmox\.com/ && $0 !~ /^[ \t]*#/) ent = 1 }
+          END { flush() }
+        ' "$_f.bak-backupbro" >"$_f"
+        ;;
+      *) sed -i 's|^\([ \t]*deb .*enterprise\.proxmox\.com.*\)|# \1|' "$_f" ;;
+    esac
+    say "Repo enterprise Proxmox dinonaktifkan di $_f (cadangan: $_f.bak-backupbro)"
+  done
+  # Tanpa repo enterprise, host tetap butuh sumber update Proxmox.
+  if ! grep -rqsE '^[^#]*pve-no-subscription' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+    _codename=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release 2>/dev/null | tr -d '"')
+    [ -n "$_codename" ] || return 0
+    if [ -f /usr/share/keyrings/proxmox-archive-keyring.gpg ]; then
+      printf 'Types: deb\nURIs: http://download.proxmox.com/debian/pve\nSuites: %s\nComponents: pve-no-subscription\nSigned-By: /usr/share/keyrings/proxmox-archive-keyring.gpg\n' \
+        "$_codename" >/etc/apt/sources.list.d/pve-no-subscription.sources
+      say "Repo pve-no-subscription ditambahkan (/etc/apt/sources.list.d/pve-no-subscription.sources)"
+    else
+      echo "deb http://download.proxmox.com/debian/pve $_codename pve-no-subscription" \
+        >/etc/apt/sources.list.d/pve-no-subscription.list
+      say "Repo pve-no-subscription ditambahkan (/etc/apt/sources.list.d/pve-no-subscription.list)"
+    fi
+  fi
+}
+
+# get.docker.com berhenti bila apt-get update gagal karena satu repo saja.
+# Cek dulu di sini supaya penyebabnya jelas dan bisa diperbaiki.
+apt_preflight() {
+  command -v apt-get >/dev/null 2>&1 || return 0
+  _log=$(mktemp)
+  if apt-get -qq update >"$_log" 2>&1 && ! grep -q '^E:' "$_log"; then rm -f "$_log"; return 0; fi
+  if grep -q 'enterprise\.proxmox\.com' "$_log" && is_proxmox; then
+    warn "repo enterprise Proxmox menolak akses (401): host ini tidak berlangganan Proxmox."
+    echo "  Installer bisa menonaktifkannya dan memakai repo pve-no-subscription (gratis)."
+    if confirm "Ganti ke repo pve-no-subscription?" Y; then
+      pve_disable_enterprise
+      if apt-get -qq update >"$_log" 2>&1 && ! grep -q '^E:' "$_log"; then rm -f "$_log"; return 0; fi
+    fi
+  fi
+  echo >&2
+  grep -E '^(E|W):' "$_log" >&2 || cat "$_log" >&2
+  rm -f "$_log"
+  die "apt-get update gagal, jadi Docker tidak bisa dipasang. Perbaiki repository apt di atas (/etc/apt/sources.list*), lalu jalankan ulang installer."
+}
+
 if ! command -v docker >/dev/null 2>&1; then
+  if is_proxmox; then
+    warn "ini host Proxmox VE. Docker bawaan mengubah kebijakan iptables FORWARD menjadi DROP,"
+    echo "  yang bisa memutus jaringan VM/LXC di bridge. Installer akan memasang Docker dengan"
+    echo "  ip-forward-no-drop supaya jaringan guest tidak terganggu. Alternatif yang lebih"
+    echo "  rapi: pasang BackupBro di dalam LXC atau VM."
+    confirm "Pasang Docker di host Proxmox ini?" Y || { echo "Dibatalkan."; exit 0; }
+    if [ ! -f /etc/docker/daemon.json ]; then
+      mkdir -p /etc/docker
+      printf '{\n  "ip-forward-no-drop": true\n}\n' >/etc/docker/daemon.json
+    elif ! grep -q 'ip-forward-no-drop' /etc/docker/daemon.json; then
+      warn "/etc/docker/daemon.json sudah ada; tambahkan \"ip-forward-no-drop\": true secara manual."
+    fi
+  fi
+  apt_preflight
   say "Docker belum terpasang. Memasang dari get.docker.com…"
   curl -fsSL https://get.docker.com | sh || die "gagal memasang Docker."
 fi

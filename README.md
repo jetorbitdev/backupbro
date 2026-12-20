@@ -27,6 +27,8 @@ Installer menanyakan beberapa hal, menampilkan ringkasan, lalu memasang setelah 
 2. **Port**, **nama instance** (tampil di panel dan di snapshot), **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
 3. **Source**: image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia, selain itu build dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
 
+Bila Docker belum ada, installer memasangnya dari get.docker.com. Di host Proxmox VE tanpa langganan, repo `enterprise.proxmox.com` menolak `apt-get update` (401); installer menawarkan menonaktifkannya (salinan asli disimpan sebagai `*.bak-backupbro`) dan menambahkan repo `pve-no-subscription`. Docker di host Proxmox dipasang dengan `"ip-forward-no-drop": true` di `/etc/docker/daemon.json` supaya jaringan VM/LXC tidak terputus. Memasang BackupBro di dalam LXC atau VM tetap pilihan yang lebih rapi.
+
 Menjalankan installer lagi memakai jawaban sebelumnya sebagai default, jadi bisa dipakai untuk mengubah cara akses atau memperbarui. Data dan pengaturan backup tidak berubah; password admin hanya diganti bila diisi.
 
 Tanpa pertanyaan (otomasi):
