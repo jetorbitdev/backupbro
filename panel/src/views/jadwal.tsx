@@ -128,7 +128,7 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
             t.available && destinations.length > 0 ? (
               <a class="choice sm" href={`/jadwal/baru?template=${encodeURIComponent(t.key)}`}>
                 <span class="choice-title">{t.label}</span>
-                <span class="choice-desc">{t.description}</span>
+                {t.description ? <span class="choice-desc">{t.description}</span> : null}
               </a>
             ) : (
               <button type="button" class="choice sm" disabled>
@@ -136,7 +136,7 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
                   {t.label}
                   {!t.available ? <Soon /> : null}
                 </span>
-                <span class="choice-desc">{t.description}</span>
+                {t.description ? <span class="choice-desc">{t.description}</span> : null}
               </button>
             ),
           )}

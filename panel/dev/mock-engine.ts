@@ -668,15 +668,15 @@ function stripJob(body: Record<string, unknown>, existing?: StoredJob): StoredJo
 }
 
 const TEMPLATES: Template[] = [
-  { key: "wordpress", label: "WordPress", description: "Cari lokasi instalasi, dump database, simpan wp-content dan wp-config.php", available: true },
-  { key: "mysql", label: "MySQL / MariaDB", description: "Dump semua database atau yang Anda pilih", available: true },
-  { key: "files", label: "Folder biasa", description: "Pilih folder sendiri, tanpa langkah tambahan", available: true },
+  { key: "wordpress", label: "WordPress", description: "Database, wp-content, dan wp-config.php", available: true },
+  { key: "mysql", label: "MySQL / MariaDB", description: "Semua database atau sebagian", available: true },
+  { key: "files", label: "Folder biasa", description: "", available: true },
   { key: "postgres", label: "PostgreSQL", description: "pg_dump per database", available: true },
   { key: "mongo", label: "MongoDB", description: "mongodump per database", available: true },
   { key: "sqlite", label: "SQLite", description: "Salinan konsisten file .db", available: true },
-  { key: "docker", label: "Volume Docker", description: "Daftar volume di /var/lib/docker/volumes", available: true },
+  { key: "docker", label: "Volume Docker", description: "/var/lib/docker/volumes", available: true },
   { key: "config", label: "Konfigurasi server", description: "/etc, crontab, Nginx atau Apache", available: true },
-  { key: "remote", label: "Server lain lewat SSH", description: "Tarik folder dan database dari server lain", available: true },
+  { key: "remote", label: "Server lain lewat SSH", description: "Folder dan database", available: true },
 ];
 
 // ------------------------------------------------------------------ router

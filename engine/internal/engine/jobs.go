@@ -505,15 +505,15 @@ func have(bins ...string) bool {
 func (e *Engine) Templates() []Template {
 	mysql := have("mariadb-dump", "mysqldump")
 	return []Template{
-		{"wordpress", "WordPress", "Cari lokasi instalasi, dump database, simpan wp-content dan wp-config.php", mysql},
-		{"mysql", "MySQL / MariaDB", "Dump semua database atau yang Anda pilih", mysql},
-		{"files", "Folder biasa", "Pilih folder sendiri, tanpa langkah tambahan", true},
+		{"wordpress", "WordPress", "Database, wp-content, dan wp-config.php", mysql},
+		{"mysql", "MySQL / MariaDB", "Semua database atau sebagian", mysql},
+		{"files", "Folder biasa", "", true},
 		{"postgres", "PostgreSQL", "pg_dump per database", have("pg_dump")},
 		{"mongo", "MongoDB", "mongodump per database", have("mongodump")},
 		{"sqlite", "SQLite", "Salinan konsisten file .db", have("sqlite3")},
-		{"docker", "Volume Docker", "Daftar volume di /var/lib/docker/volumes", true},
+		{"docker", "Volume Docker", "/var/lib/docker/volumes", true},
 		{"config", "Konfigurasi server", "/etc, crontab, Nginx atau Apache", true},
-		{"remote", "Server lain lewat SSH", "Tarik folder dan database dari server lain", have("ssh")},
+		{"remote", "Server lain lewat SSH", "Folder dan database", have("ssh")},
 	}
 }
 
