@@ -77,6 +77,8 @@ Salinan ke tujuan kedua memakai `restic copy` setelah backup utama berhasil, seh
 
 Cloudflare R2 tidak punya API Object Lock S3 dan token R2 selalu boleh menghapus. Perlindungannya berasal dari bucket lock rules, yang hanya terlihat dari hapus yang ditolak (`403 ObjectLockedByBucketPolicy`). Cek tujuan R2 karena itu melewati `GetObjectLockConfiguration` dan menilai immutable dari hasil hapus file uji. Provider `r2` ditebak dari endpoint `*.r2.cloudflarestorage.com` (juga untuk tujuan lama ber-provider `other`), memakai region `auto`, dan rclone provider `Cloudflare` untuk tujuan salinan.
 
+Panel bisa menyiapkan R2 dari satu token setup Cloudflare (`/v1/cloudflare/r2/*`): engine membuat bucket, memasang aturan bucket lock berbasis umur untuk berkas repository restic (kecuali `locks/`), dan membuat token khusus bucket itu. Token setup tidak disimpan; pengguna diminta menghapusnya setelah selesai.
+
 Key tanpa izin hapus (S3 Object Lock, atau bucket lock R2) membuat restic tidak bisa menghapus file lock-nya sendiri. Akibatnya:
 
 - Backup tetap berhasil; log berisi peringatan `Remove(<lock/…>) failed`. Ini wajar.

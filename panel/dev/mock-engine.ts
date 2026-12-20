@@ -716,6 +716,27 @@ route("POST", "/v1/destinations/test", async (req) => {
   await Bun.sleep(1200);
   return json(testDestination(b.type, b.config ?? {}, b.secrets ?? {}));
 });
+// Cloudflare R2 setup: token "salah" is refused, anything else works.
+route("POST", "/v1/cloudflare/r2/inspect", async (req) => {
+  const b = await body<{ token: string; accountId?: string }>(req);
+  await Bun.sleep(600);
+  if (b.token === "salah") return err(400, "cloudflare_denied", "Token Cloudflare ditolak saat membaca daftar akun. (Authentication error)");
+  return json({ accounts: [{ id: "0123456789abcdef0123456789abcdef", name: "Toko" }], accountId: "0123456789abcdef0123456789abcdef", buckets: [{ name: "arsip-lama" }] });
+});
+route("POST", "/v1/cloudflare/r2/setup", async (req) => {
+  const b = await body<{ accountId: string; bucket: string; prefix: string; lockDays: number; create: boolean; jurisdiction: string }>(req);
+  await Bun.sleep(1500);
+  const endpoint = b.jurisdiction === "eu" ? `${b.accountId}.eu.r2.cloudflarestorage.com` : `${b.accountId}.r2.cloudflarestorage.com`;
+  return json({
+    config: { endpoint, bucket: b.bucket, prefix: b.prefix, region: "auto", provider: "r2" },
+    secrets: { accessKeyId: "mock-r2-key", secretAccessKey: "0".repeat(64) },
+    tokenName: `BackupBro mock · ${b.bucket}`,
+    createdBucket: b.create,
+    lockDays: b.lockDays,
+    ready: true,
+    messages: [b.create ? `Bucket ${b.bucket} dibuat.` : `Bucket ${b.bucket} dipakai.`, b.lockDays > 0 ? `Bucket lock ${b.lockDays} hari dipasang untuk data backup.` : "Bucket lock tidak dipasang."],
+  });
+});
 route("POST", "/v1/destinations", async (req) => {
   const b = await body<{ name: string; type: Destination["type"]; config: Record<string, unknown>; secrets: Record<string, string> }>(req);
   if (!b.name || !b.type) return err(400, "invalid", "Nama dan jenis tujuan wajib diisi.");

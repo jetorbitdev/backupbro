@@ -1,5 +1,6 @@
 import { $, $$, api, busy, errorMessage, h, icon, setStatus, ApiError } from "./lib";
 import type { DestCheck, DestType, Destination } from "../types";
+import { mountCloudflare } from "./cfconnect";
 
 export type Kind = "s3-lock" | "rest" | "s3" | "sftp" | "ftp" | "local";
 
@@ -191,9 +192,24 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
   });
 
   const preset = () => S3_PRESETS[val("d-provider")] ?? S3_PRESETS.other!;
+  const cf = mountCloudflare(root, opts.hostname ?? "", {
+    prefix: () => val("d-prefix").replace(/^\/+|\/+$/g, ""),
+    apply: (config, secrets, ready) => {
+      setVal("d-endpoint", config.endpoint);
+      setVal("d-region", config.region);
+      setVal("d-bucket", config.bucket);
+      setVal("d-prefix", config.prefix);
+      setVal("d-key", secrets.accessKeyId);
+      setVal("d-secret", secrets.secretAccessKey);
+      endpointTouched = true;
+      invalidate();
+      if (ready) $<HTMLButtonElement>("#d-test", root)?.click();
+    },
+  });
   const applyPreset = (keepValues: boolean) => {
     const p = preset();
     $("#d-guide", root)!.textContent = p.guide;
+    cf.show(p.provider === "r2");
     const keyLabel = root.querySelector('label[for="d-key"]');
     const secretLabel = root.querySelector('label[for="d-secret"]');
     if (keyLabel) keyLabel.textContent = p.keyLabel;
@@ -216,7 +232,10 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
     const type = KIND_TYPE[k];
     for (const panel of $$<HTMLElement>("[data-panel]", root)) panel.hidden = panel.dataset.panel !== type;
     if (type === "s3") applyPreset(edit);
-    else if (!nameTouched && !edit) setVal("d-name", DEFAULT_NAME[type]);
+    else {
+      cf.show(false);
+      if (!nameTouched && !edit) setVal("d-name", DEFAULT_NAME[type]);
+    }
     invalidate();
   };
 

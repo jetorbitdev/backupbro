@@ -287,3 +287,42 @@ func CanOpen(ctx context.Context, typ string, cfg model.DestConfig, sec model.Se
 	}
 	return s3Error(ctx, host, bucket, err)
 }
+
+// WaitS3Ready polls until the S3 credentials can list the bucket, for keys
+// that were just created and may take a few seconds to become valid.
+func WaitS3Ready(ctx context.Context, cfg model.DestConfig, sec model.Secrets, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	host, secure, err := parseS3Endpoint(cfg.Endpoint)
+	if err != nil {
+		return err
+	}
+	client, err := minio.New(host, &minio.Options{
+		Creds:      credentials.NewStaticV4(sec["accessKeyId"], sec["secretAccessKey"], ""),
+		Secure:     secure,
+		Region:     clientRegion(cfg),
+		MaxRetries: 1,
+	})
+	if err != nil {
+		return fmt.Errorf("Endpoint S3 tidak valid: %v", err)
+	}
+	prefix := strings.Trim(cfg.Prefix, "/")
+	if prefix != "" {
+		prefix += "/"
+	}
+	for {
+		var lerr error
+		for obj := range client.ListObjects(ctx, cfg.Bucket, minio.ListObjectsOptions{Prefix: prefix, MaxKeys: 1}) {
+			lerr = obj.Err
+			break
+		}
+		if lerr == nil {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return s3Error(context.Background(), host, cfg.Bucket, lerr)
+		case <-time.After(2 * time.Second):
+		}
+	}
+}

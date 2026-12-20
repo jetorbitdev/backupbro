@@ -90,6 +90,105 @@ const Inp: FC<{ id: string; label: string; name: string; type?: string; hint?: s
   </div>
 );
 
+const CF_TOKEN_URL =
+  "https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=" +
+  encodeURIComponent(JSON.stringify([{ key: "workers_r2", type: "edit" }, { key: "account_api_tokens", type: "edit" }])) +
+  "&name=" +
+  encodeURIComponent("BackupBro setup");
+
+/** One-time Cloudflare token → bucket, bucket lock and a bucket-scoped key (R2 only). */
+const CloudflareConnect: FC = () => (
+  <section class="card-inset stack-md" id="cf-connect" aria-labelledby="cf-h" hidden>
+    <div class="stack-sm">
+      <h3 id="cf-h">
+        Hubungkan otomatis dengan Cloudflare
+      </h3>
+      <p class="small muted">BackupBro membuat bucket, memasang bucket lock, dan membuat key yang hanya bisa mengakses bucket itu. Token setup hanya dipakai saat ini dan tidak disimpan.</p>
+    </div>
+    <ol class="small steps-list">
+      <li>
+        Buka{" "}
+        <a id="cf-token-link" href={CF_TOKEN_URL} target="_blank" rel="noopener noreferrer">
+          halaman token Cloudflare
+        </a>
+        . Izin <strong>Workers R2 Storage: Edit</strong> dan <strong>Account API Tokens: Edit</strong> sudah tercentang; centang manual bila belum. Tekan Continue to summary, lalu Create Token.
+      </li>
+      <li>Salin token dan tempel di sini.</li>
+    </ol>
+    <div class="field">
+      <label for="cf-token">Token setup Cloudflare</label>
+      <input class="input mono" id="cf-token" type="password" autocomplete="off" spellcheck={false} />
+    </div>
+    <div class="field" id="cf-account-field" hidden>
+      <label for="cf-account">Akun Cloudflare</label>
+      <select class="select" id="cf-account"></select>
+    </div>
+    <div class="field" id="cf-account-id-field" hidden>
+      <label for="cf-account-id">Account ID</label>
+      <input class="input mono" id="cf-account-id" autocomplete="off" spellcheck={false} aria-describedby="cf-account-id-h" />
+      <div class="hint" id="cf-account-id-h">
+        Ada di URL dashboard Cloudflare, tepat setelah dash.cloudflare.com/.
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn" id="cf-inspect">
+        Baca akun Cloudflare
+      </button>
+      <span class="status-line" id="cf-inspect-status" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="stack-md" id="cf-step2" hidden>
+      <div class="grid-2">
+        <div class="field">
+          <label for="cf-bucket">Bucket</label>
+          <select class="select" id="cf-bucket"></select>
+        </div>
+        <div class="field" id="cf-new-bucket-field">
+          <label for="cf-new-bucket">Nama bucket baru</label>
+          <input class="input mono" id="cf-new-bucket" autocomplete="off" spellcheck={false} aria-describedby="cf-new-bucket-h" />
+          <div class="hint" id="cf-new-bucket-h">
+            Huruf kecil, angka, dan tanda minus.
+          </div>
+        </div>
+        <div class="field">
+          <label for="cf-jur">Jurisdiksi data</label>
+          <select class="select" id="cf-jur">
+            <option value="">Otomatis (global)</option>
+            <option value="eu">Uni Eropa</option>
+          </select>
+        </div>
+        <div class="field" id="cf-location-field">
+          <label for="cf-location">Lokasi bucket baru</label>
+          <select class="select" id="cf-location">
+            <option value="apac">Asia Pasifik</option>
+            <option value="">Otomatis (dekat server ini)</option>
+            <option value="oc">Oseania</option>
+            <option value="weur">Eropa Barat</option>
+            <option value="eeur">Eropa Timur</option>
+            <option value="wnam">Amerika Utara bagian barat</option>
+            <option value="enam">Amerika Utara bagian timur</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cf-lock-days">Bucket lock (hari)</label>
+          <input class="input" id="cf-lock-days" type="number" min="0" max="3650" value="30" aria-describedby="cf-lock-days-h" />
+          <div class="hint" id="cf-lock-days-h">
+            Selama masa ini backup tidak bisa dihapus siapa pun, termasuk Anda. 0 = tanpa bucket lock (tidak tahan ransomware).
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="cf-setup">
+          Siapkan R2
+        </button>
+        <span class="status-line" id="cf-setup-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <div id="cf-result" class="stack-sm" aria-live="polite"></div>
+    <p class="small muted">Atau isi data koneksi secara manual di bawah.</p>
+  </section>
+);
+
 export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }) => (
   <div class="split" id="dest-connect">
     <section aria-labelledby="dc-h" class="card split-main stack">
@@ -110,6 +209,7 @@ export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }
           </select>
         </div>
         <div class="note" id="d-guide" aria-live="polite"></div>
+        <CloudflareConnect />
         <div class="grid-2">
           <Inp id="d-region" name="region" label="Region" mono />
           <Inp id="d-endpoint" name="endpoint" label="Endpoint" mono hint="Tanpa https://" />

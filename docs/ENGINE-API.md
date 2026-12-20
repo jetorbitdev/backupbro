@@ -154,6 +154,22 @@ Uji restore: memulihkan sampel dari snapshot terbaru ke folder sementara dengan 
 
 ---
 
+### Cloudflare R2 otomatis
+
+Token setup Cloudflare (account-owned, izin *Workers R2 Storage: Edit* dan *Account API Tokens: Edit*) hanya dipakai selama satu permintaan dan tidak disimpan atau dicatat.
+
+### `POST /v1/cloudflare/r2/inspect`
+Body `{"token", "accountId"?, "jurisdiction"?: ""|"eu"}` → `{"accounts": [{"id","name"}], "accountId", "buckets": [{"name", ...}]}`. Bila `accountId` kosong dan token melihat lebih dari satu akun, `accountId` kosong dan `buckets` kosong: panel meminta pengguna memilih. Token yang tidak melihat akun mana pun → `400 cloudflare_account_needed`. Token ditolak → `400 cloudflare_denied` dengan nama izin yang kurang.
+
+### `POST /v1/cloudflare/r2/setup`
+Body `{"token", "accountId", "jurisdiction": ""|"eu", "bucket", "create": bool, "locationHint": ""|"apac"|"eeur"|"enam"|"weur"|"wnam"|"oc", "prefix", "lockDays": 0..3650}`. Langkahnya:
+1. `create`: buat bucket (bucket yang sudah ada di akun yang sama dipakai saja).
+2. `lockDays > 0`: baca aturan bucket lock, ganti aturan BackupBro untuk prefix ini (`backupbro-<prefix>-*`), pertahankan aturan lain. Yang dikunci (umur) adalah `config`, `keys/`, `data/`, `index/`, `snapshots/`, dan `.backupbro-check/` di bawah prefix; `locks/` sengaja tidak dikunci supaya restic bisa menghapus lock-nya.
+3. Buat token account-owned dengan permission group *Workers R2 Storage Bucket Item Write* yang hanya berlaku untuk resource `com.cloudflare.edge.r2.bucket.<account>_<jurisdiction>_<bucket>`. Access key = id token, secret = SHA-256 hex dari nilai token.
+4. Tunggu hingga 45 detik sampai key baru bisa me-list bucket.
+
+→ `{"config": {endpoint, bucket, prefix, region: "auto", provider: "r2"}, "secrets": {"accessKeyId","secretAccessKey"}, "tokenName", "createdBucket", "lockDays", "ready", "messages": []}`. Hasilnya belum disimpan; panel mengisi form tujuan, menguji, lalu menyimpan lewat `POST /v1/destinations` seperti biasa.
+
 ## Jadwal (jobs)
 
 ### Objek Job

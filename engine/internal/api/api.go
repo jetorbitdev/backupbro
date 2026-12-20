@@ -55,6 +55,20 @@ func New(e *engine.Engine, token string) http.Handler {
 		}
 		return e.TestDestination(r.Context(), in)
 	})
+	h("POST /v1/cloudflare/r2/inspect", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var in engine.CFInspectInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return e.CloudflareInspect(r.Context(), in)
+	})
+	h("POST /v1/cloudflare/r2/setup", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var in engine.CFSetupInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return e.CloudflareSetup(r.Context(), in)
+	})
 	h("POST /v1/destinations", func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var in engine.DestinationInput
 		if err := decode(r, &in); err != nil {
