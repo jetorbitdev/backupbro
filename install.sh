@@ -15,18 +15,16 @@
 #   BB_REF=main                  branch/tag source
 #   BB_SRC_DIR=/path/checkout   pakai source lokal, bukan unduhan GitHub (pengembangan)
 #   BB_DIR=/opt/backupbro  BB_IMAGE=ghcr.io/jetorbitdev/backupbro:edge  TZ=Asia/Jakarta
+#
+# Bila BackupBro sudah terpasang, installer menawarkan update aplikasi
+# (pengaturan tetap) atau ubah konfigurasi. Tanpa pertanyaan:
+#   BB_ACTION=update        tarik image/build source terbaru, pengaturan tetap
+#   BB_ACTION=reconfigure   jalankan ulang semua langkah (default untuk BB_YES=1)
+#   BB_FORCE=1              tetap update walau ada backup/restore yang berjalan
 set -eu
 
 BB_REPO="${BB_REPO:-jetorbitdev/backupbro}"
-BB_REF="${BB_REF:-main}"
 BB_DIR="${BB_DIR:-/opt/backupbro}"
-# Tag image mengikuti CI: main → edge, tag rilis v1.2.3 → 1.2.3.
-case "$BB_REF" in
-  main) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:edge" ;;
-  v[0-9]*) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:${BB_REF#v}" ;;
-  *) BB_IMAGE_DEFAULT="ghcr.io/jetorbitdev/backupbro:latest" ;;
-esac
-RAW="https://raw.githubusercontent.com/$BB_REPO/$BB_REF"
 
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mPerhatian:\033[0m %s\n' "$*"; }
@@ -109,6 +107,21 @@ image_available() {
     "https://ghcr.io/v2/$_name/manifests/$_tag" 2>/dev/null
 }
 
+# Tag image mengikuti CI: main → edge, tag rilis v1.2.3 → 1.2.3.
+image_for_ref() {
+  case "$1" in
+    main) echo "ghcr.io/jetorbitdev/backupbro:edge" ;;
+    v[0-9]*) echo "ghcr.io/jetorbitdev/backupbro:${1#v}" ;;
+    *) echo "ghcr.io/jetorbitdev/backupbro:latest" ;;
+  esac
+}
+
+# Commit terbaru BB_REF di GitHub (kosong bila API tidak terjangkau).
+ref_sha() {
+  curl -fsS --max-time 8 -H 'Accept: application/vnd.github.sha' \
+    "https://api.github.com/repos/$BB_REPO/commits/$BB_REF" 2>/dev/null | grep -E '^[0-9a-f]{40}$' || true
+}
+
 public_ip() {
   curl -fsS4 --max-time 4 https://api.ipify.org 2>/dev/null ||
     curl -fsS4 --max-time 4 https://ifconfig.me 2>/dev/null || true
@@ -119,7 +132,7 @@ public_ip() {
 [ "$(id -u)" -eq 0 ] || die "jalankan sebagai root (sudo sh install.sh)."
 command -v curl >/dev/null 2>&1 || die "butuh curl."
 
-EXISTING="" PREV_ACCESS="" PREV_PORT=""
+EXISTING="" PREV_ACCESS="" PREV_PORT="" PREV_IMAGE="" PREV_URL=""
 if [ -f "$BB_DIR/.env" ]; then
   EXISTING=1
   # Nilai lama jadi default saat installer dijalankan ulang; variabel yang
@@ -128,11 +141,238 @@ if [ -f "$BB_DIR/.env" ]; then
     case "$_k" in
       BB_ACCESS) PREV_ACCESS=$_v; [ -n "${BB_ACCESS:-}" ] || BB_ACCESS=$_v ;;
       BB_PORT) PREV_PORT=$_v ;;
+      BB_IMAGE) PREV_IMAGE=$_v ;;
+      BB_PUBLIC_URL) PREV_URL=$_v ;;
       BB_DOMAIN | BB_HOSTNAME | BB_SOURCE | BB_REF | TZ) eval "[ -n \"\${$_k:-}\" ] || $_k=\$_v" ;;
       BB_LISTEN) [ -n "${BB_BIND_IP:-}" ] || BB_BIND_IP=${_v%:*} ;;
       BB_TLS_HOSTS) [ -n "${BB_PUBLIC_IP:-}" ] || BB_PUBLIC_IP=${_v%%,*} ;;
     esac
   done <"$BB_DIR/.env"
+fi
+BB_REF="${BB_REF:-main}"
+BB_IMAGE_DEFAULT=$(image_for_ref "$BB_REF")
+RAW="https://raw.githubusercontent.com/$BB_REPO/$BB_REF"
+
+# ---------------------------------------------------------------- langkah bersama
+# Dipakai instalasi/ubah konfigurasi dan update. Variabel global: SOURCE
+# (image|build), IMAGE, USE_CADDY, BUILD_VERSION, SRC_REF.
+
+# Versi untuk build dari source: ref plus commit pendek (main-1a2b3c4), atau
+# tag rilis apa adanya. Source diunduh dari commit yang sama.
+resolve_build_version() {
+  SRC_REF=$BB_REF BUILD_VERSION=$BB_REF
+  [ -z "${BB_SRC_DIR:-}" ] || { BUILD_VERSION="$BB_REF-lokal"; return 0; }
+  case "$BB_REF" in v[0-9]*) return 0 ;; esac
+  _sha=$(ref_sha)
+  [ -n "$_sha" ] || return 0
+  SRC_REF=$_sha
+  BUILD_VERSION="$BB_REF-$(printf '%s' "$_sha" | cut -c1-7)"
+}
+
+fetch_compose() {
+  if [ -n "${BB_SRC_DIR:-}" ]; then
+    cp "$BB_SRC_DIR/docker-compose.yml" docker-compose.yml
+  else
+    say "Mengunduh docker-compose.yml ($BB_REF)"
+    curl -fsSL "$RAW/docker-compose.yml" -o docker-compose.yml.new || die "gagal mengunduh docker-compose.yml"
+    mv docker-compose.yml.new docker-compose.yml
+  fi
+}
+
+prepare_source() {
+  if [ "$SOURCE" != build ]; then
+    rm -f docker-compose.override.yml
+    return 0
+  fi
+  MEM_KB=$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
+  if [ "${MEM_KB:-0}" -lt 1500000 ]; then
+    warn "RAM kurang dari 1,5 GB. Build bisa gagal kehabisan memori; tambahkan swap bila perlu."
+  fi
+  rm -rf src.new && mkdir src.new
+  if [ -n "${BB_SRC_DIR:-}" ]; then
+    say "Menyalin source dari $BB_SRC_DIR"
+    (cd "$BB_SRC_DIR" && tar -cf - --exclude=./.git --exclude='*/node_modules' --exclude=./design .) | tar -xf - -C src.new
+  else
+    say "Mengunduh source $BB_REPO ($BUILD_VERSION)"
+    curl -fsSL "https://github.com/$BB_REPO/archive/$SRC_REF.tar.gz" | tar -xz --strip-components=1 -C src.new || die "gagal mengunduh source."
+  fi
+  rm -rf src && mv src.new src
+  cat > docker-compose.override.yml <<EOF
+# Dibuat install.sh: build image dari ./src, bukan menarik dari registry.
+services:
+  backupbro:
+    image: backupbro:local
+    build:
+      context: ./src
+      args: { VERSION: "$BUILD_VERSION" }
+EOF
+}
+
+build_or_pull() {
+  # Image lama dihapus setelah container baru jalan, supaya disk VPS kecil
+  # tidak penuh oleh image bekas tiap update.
+  OLD_IMAGE_ID=$(docker inspect -f '{{.Image}}' backupbro 2>/dev/null || true)
+  if [ "$SOURCE" = build ]; then
+    say "Build image (beberapa menit)"
+    docker compose build backupbro || die "build gagal."
+  else
+    say "Menarik image $IMAGE"
+    docker compose pull backupbro || die "gagal menarik image $IMAGE."
+    [ -z "$USE_CADDY" ] || docker compose pull caddy
+  fi
+}
+
+start_and_wait() {
+  say "Menjalankan BackupBro"
+  docker compose up -d --remove-orphans
+  say "Menunggu engine siap…"
+  _i=0
+  until docker compose exec -T backupbro test -S /data/run/engine.sock 2>/dev/null; do
+    _i=$((_i + 1))
+    [ $_i -lt 60 ] || die "engine tidak kunjung siap. Lihat: cd $BB_DIR && docker compose logs backupbro"
+    sleep 1
+  done
+  _new=$(docker inspect -f '{{.Image}}' backupbro 2>/dev/null || true)
+  if [ -n "$OLD_IMAGE_ID" ] && [ "$OLD_IMAGE_ID" != "$_new" ]; then
+    docker image rm "$OLD_IMAGE_ID" >/dev/null 2>&1 || true
+  fi
+}
+
+running_version() { docker compose exec -T backupbro bbengine version 2>/dev/null | tr -d '\r' || true; }
+
+# Backup/restore yang sedang berjalan, dibaca dari socket engine di host.
+# Kosong bila tidak ada atau engine tidak bisa ditanya.
+busy_work() {
+  _sock="$BB_DIR/data/run/engine.sock" _tok=""
+  [ -S "$_sock" ] && [ -r "$BB_DIR/data/engine.token" ] || return 0
+  _tok=$(tr -d ' \n\r' <"$BB_DIR/data/engine.token")
+  _runs=$(curl -fsS --max-time 5 --unix-socket "$_sock" -H "X-Engine-Token: $_tok" "http://engine/v1/runs?limit=50" 2>/dev/null | grep -o '"status":"running"' | wc -l | tr -d ' ')
+  _tasks=$(curl -fsS --max-time 5 --unix-socket "$_sock" -H "X-Engine-Token: $_tok" "http://engine/v1/tasks?limit=50" 2>/dev/null | grep -o '"status":"running"' | wc -l | tr -d ' ')
+  [ "${_runs:-0}" -eq 0 ] || echo "$_runs backup"
+  [ "${_tasks:-0}" -eq 0 ] || echo "$_tasks tugas (restore, cek, atau prune)"
+}
+
+# ---------------------------------------------------------------- update
+
+do_update() {
+  command -v docker >/dev/null 2>&1 || die "Docker tidak ditemukan. Pilih ubah konfigurasi untuk memasang ulang."
+  docker compose version >/dev/null 2>&1 || die "butuh Docker Compose v2 (docker compose)."
+  cd "$BB_DIR"
+
+  USE_CADDY=""
+  grep -q '^COMPOSE_PROFILES=.*domain' .env && USE_CADDY=1
+  WAS_BUILD=""
+  [ -f docker-compose.override.yml ] && WAS_BUILD=1
+  IMAGE="${BB_IMAGE:-}"
+  if [ -z "$IMAGE" ]; then
+    case "$PREV_IMAGE" in '' | backupbro:local) IMAGE=$BB_IMAGE_DEFAULT ;; *) IMAGE=$PREV_IMAGE ;; esac
+  fi
+  SOURCE="${BB_SOURCE:-auto}"
+  if [ "$SOURCE" = auto ]; then
+    if image_available "$IMAGE"; then SOURCE=image; else SOURCE=build; fi
+  fi
+  case "$SOURCE" in image | build) ;; *) die "BB_SOURCE tidak dikenal: $SOURCE" ;; esac
+
+  CURRENT=$(running_version)
+  if [ "$SOURCE" = build ]; then
+    resolve_build_version
+    SOURCE_LABEL="build source $BB_REPO $BUILD_VERSION di server ini"
+  else
+    SOURCE_LABEL="image $IMAGE"
+  fi
+
+  cat <<EOF
+
+Update BackupBro
+  Folder   : $BB_DIR
+  Instance : ${BB_HOSTNAME:-?}
+  Akses    : ${PREV_URL:-localhost port ${PREV_PORT:-?}}
+  Versi    : ${CURRENT:-container tidak berjalan}
+  Source   : $SOURCE_LABEL
+EOF
+  if [ -n "$WAS_BUILD" ] && [ "$SOURCE" = image ]; then
+    echo "  Image siap pakai kini tersedia; beralih dari build di server ke image (lebih cepat, hemat RAM)."
+  elif [ -z "$WAS_BUILD" ] && [ "$SOURCE" = build ]; then
+    warn "image $IMAGE tidak bisa ditarik; update dilakukan dengan build dari source."
+  fi
+
+  if [ "$SOURCE" = build ] && [ -n "$CURRENT" ] && [ "$CURRENT" = "$BUILD_VERSION" ] && [ -z "${BB_SRC_DIR:-}" ]; then
+    echo
+    echo "Sudah versi terbaru ($CURRENT)."
+    confirm "Build ulang tetap?" N || exit 0
+  fi
+
+  BUSY=$(busy_work)
+  if [ -n "$BUSY" ]; then
+    echo
+    warn "sedang berjalan:"
+    printf '%s\n' "$BUSY" | sed 's/^/  - /'
+    echo "  Update me-restart container, jadi pekerjaan itu terputus dan harus diulang."
+    if [ -n "$TTY" ]; then
+      confirm "Tetap update sekarang?" N || { echo "Dibatalkan. Jalankan lagi setelah selesai."; exit 0; }
+    elif [ -z "${BB_FORCE:-}" ]; then
+      die "ada pekerjaan yang berjalan. Ulangi setelah selesai, atau tambahkan BB_FORCE=1."
+    fi
+  fi
+  echo
+  confirm "Lanjutkan update?" Y || { echo "Dibatalkan."; exit 0; }
+  echo
+
+  fetch_compose
+  prepare_source
+  # BB_IMAGE di .env mengikuti source yang dipakai sekarang.
+  if [ "$SOURCE" = build ]; then _img=backupbro:local; else _img=$IMAGE; fi
+  if grep -q '^BB_IMAGE=' .env; then
+    sed -i "s|^BB_IMAGE=.*|BB_IMAGE=$_img|" .env
+  else
+    echo "BB_IMAGE=$_img" >>.env
+  fi
+  build_or_pull
+  start_and_wait
+
+  NEW=$(running_version)
+  echo
+  if [ -n "$OLD_IMAGE_ID" ] && [ "$OLD_IMAGE_ID" = "$(docker inspect -f '{{.Image}}' backupbro 2>/dev/null)" ]; then
+    echo "BackupBro sudah versi terbaru ($NEW)."
+  else
+    echo "BackupBro diperbarui: ${CURRENT:-?} → ${NEW:-?}"
+  fi
+  echo "Panel: ${PREV_URL:-http://127.0.0.1:${PREV_PORT:-?} (lewat SSH tunnel)}"
+  echo "Log  : cd $BB_DIR && docker compose logs -f backupbro"
+}
+
+# ---------------------------------------------------------------- pilihan
+
+ACTION="${BB_ACTION:-}"
+case "$ACTION" in '' | update | reconfigure) ;; *) die "BB_ACTION tidak dikenal: $ACTION (update|reconfigure)" ;; esac
+if [ -n "$EXISTING" ] && [ -z "$ACTION" ]; then
+  if [ -n "$TTY" ]; then
+    _ver=$(cd "$BB_DIR" && command -v docker >/dev/null 2>&1 && running_version || true)
+    cat >/dev/tty <<EOF
+
+BackupBro sudah terpasang di $BB_DIR
+  Instance : ${BB_HOSTNAME:-?}
+  Akses    : ${PREV_URL:-localhost port ${PREV_PORT:-?}}
+  Versi    : ${_ver:-container tidak berjalan}
+
+Apa yang ingin dilakukan?
+  1) Update aplikasi ke versi terbaru. Pengaturan, data, dan akun tetap.
+  2) Ubah konfigurasi: cara akses, port, nama instance, atau password admin.
+  3) Batal
+EOF
+    while :; do
+      ask ACT_CHOICE "Pilih" 1
+      case "$ACT_CHOICE" in 1) ACTION=update; break ;; 2) ACTION=reconfigure; break ;; 3) echo "Dibatalkan." >/dev/tty; exit 0 ;; esac
+      echo "Pilih 1, 2, atau 3." >/dev/tty
+    done
+  else
+    ACTION=reconfigure
+  fi
+fi
+if [ "$ACTION" = update ]; then
+  [ -n "$EXISTING" ] || die "BB_ACTION=update butuh instalasi yang sudah ada di $BB_DIR."
+  do_update
+  exit 0
 fi
 
 # ---------------------------------------------------------------- pertanyaan
@@ -365,41 +605,9 @@ docker compose version >/dev/null 2>&1 || die "butuh Docker Compose v2 (docker c
 
 mkdir -p "$BB_DIR/data"
 cd "$BB_DIR"
-
-if [ -n "${BB_SRC_DIR:-}" ]; then
-  cp "$BB_SRC_DIR/docker-compose.yml" docker-compose.yml
-else
-  say "Mengunduh docker-compose.yml ($BB_REF)"
-  curl -fsSL "$RAW/docker-compose.yml" -o docker-compose.yml.new || die "gagal mengunduh docker-compose.yml"
-  mv docker-compose.yml.new docker-compose.yml
-fi
-
-if [ "$SOURCE" = build ]; then
-  MEM_KB=$(awk '/MemTotal/{print $2}' /proc/meminfo 2>/dev/null || echo 0)
-  if [ "${MEM_KB:-0}" -lt 1500000 ]; then
-    warn "RAM kurang dari 1,5 GB. Build bisa gagal kehabisan memori; tambahkan swap bila perlu."
-  fi
-  rm -rf src.new && mkdir src.new
-  if [ -n "${BB_SRC_DIR:-}" ]; then
-    say "Menyalin source dari $BB_SRC_DIR"
-    (cd "$BB_SRC_DIR" && tar -cf - --exclude=./.git --exclude='*/node_modules' --exclude=./design .) | tar -xf - -C src.new
-  else
-    say "Mengunduh source $BB_REPO ($BB_REF)"
-    curl -fsSL "https://github.com/$BB_REPO/archive/$BB_REF.tar.gz" | tar -xz --strip-components=1 -C src.new || die "gagal mengunduh source."
-  fi
-  rm -rf src && mv src.new src
-  cat > docker-compose.override.yml <<EOF
-# Dibuat install.sh: build image dari ./src, bukan menarik dari registry.
-services:
-  backupbro:
-    image: backupbro:local
-    build:
-      context: ./src
-      args: { VERSION: "$BB_REF" }
-EOF
-else
-  rm -f docker-compose.override.yml
-fi
+[ "$SOURCE" != build ] || resolve_build_version
+fetch_compose
+prepare_source
 
 if [ -n "$USE_CADDY" ]; then
   mkdir -p caddy
@@ -431,26 +639,9 @@ TZ=${TZ:-Asia/Jakarta}
 EOF
 umask 022
 
-if [ "$SOURCE" = build ]; then
-  say "Build image (beberapa menit)"
-  docker compose build backupbro || die "build gagal."
-else
-  say "Menarik image $IMAGE"
-  docker compose pull backupbro || die "gagal menarik image."
-  [ -z "$USE_CADDY" ] || docker compose pull caddy
-fi
+build_or_pull
 [ -n "$USE_CADDY" ] || docker rm -f backupbro-caddy >/dev/null 2>&1 || true
-
-say "Menjalankan BackupBro"
-docker compose up -d --remove-orphans
-
-say "Menunggu engine siap…"
-i=0
-until docker compose exec -T backupbro test -S /data/run/engine.sock 2>/dev/null; do
-  i=$((i + 1))
-  [ $i -lt 60 ] || die "engine tidak kunjung siap. Lihat: cd $BB_DIR && docker compose logs backupbro"
-  sleep 1
-done
+start_and_wait
 
 if [ -n "$ADMIN_PASS" ]; then
   printf '%s' "$ADMIN_PASS" | docker compose exec -T backupbro bbpanel create-admin --username "$ADMIN_USER" ||
@@ -507,4 +698,4 @@ fi
 echo
 echo "Perintah berguna:"
 echo "  cd $BB_DIR && docker compose logs -f backupbro     # log"
-echo "  curl -fsSL $RAW/install.sh | sh                     # ubah pengaturan atau perbarui"
+echo "  curl -fsSL $RAW/install.sh | sh                     # update atau ubah pengaturan"

@@ -60,6 +60,12 @@ jobs:
             # latest juga mengikuti main sampai ada rilis pertama.
             type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
+      # Versi yang tampil di panel dan installer: tag rilis apa adanya,
+      # selain itu branch plus commit pendek (main-1a2b3c4).
+      - id: ver
+        run: |
+          if [ "${{ github.ref_type }}" = tag ]; then v="${{ github.ref_name }}"; else v="${{ github.ref_name }}-${GITHUB_SHA::7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -67,6 +73,6 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: VERSION=${{ github.ref_name }}
+          build-args: VERSION=${{ steps.ver.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

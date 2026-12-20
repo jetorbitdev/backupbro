@@ -29,8 +29,6 @@ Installer menanyakan beberapa hal, menampilkan ringkasan, lalu memasang setelah 
 
 Bila Docker belum ada, installer memasangnya dari get.docker.com. Di host Proxmox VE tanpa langganan, repo `enterprise.proxmox.com` menolak `apt-get update` (401); installer menawarkan menonaktifkannya (salinan asli disimpan sebagai `*.bak-backupbro`) dan menambahkan repo `pve-no-subscription`. Docker di host Proxmox dipasang dengan `"ip-forward-no-drop": true` di `/etc/docker/daemon.json` supaya jaringan VM/LXC tidak terputus. Memasang BackupBro di dalam LXC atau VM tetap pilihan yang lebih rapi.
 
-Menjalankan installer lagi memakai jawaban sebelumnya sebagai default, jadi bisa dipakai untuk mengubah cara akses atau memperbarui. Data dan pengaturan backup tidak berubah; password admin hanya diganti bila diisi.
-
 Tanpa pertanyaan (otomasi):
 
 ```sh
@@ -39,6 +37,15 @@ curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.
 ```
 
 Variabel lengkapnya ada di kepala [install.sh](install.sh). File yang dibuat ada di `/opt/backupbro`: `docker-compose.yml`, `.env` (jawaban installer), `data/`, dan `Caddyfile` bila memakai domain.
+
+### Update atau ubah konfigurasi
+
+Jalankan perintah yang sama lagi. Bila `/opt/backupbro/.env` sudah ada, installer menampilkan versi yang berjalan dan menawarkan:
+
+1. **Update aplikasi**: tanpa pertanyaan lain. Installer mengunduh `docker-compose.yml` terbaru, menarik image (atau build ulang dari source bila sebelumnya build), me-restart container, lalu menghapus image lama. Bila build dari source sudah di commit terbaru, build dilewati. Bila ada backup atau restore yang sedang berjalan, installer memperingatkan dulu karena restart memutus pekerjaan itu. Bila image GHCR sudah bisa ditarik, instalasi build otomatis beralih ke image.
+2. **Ubah konfigurasi**: semua pertanyaan instalasi diulang dengan jawaban sebelumnya sebagai default (cara akses, port, nama instance, password admin; kosongkan password untuk tidak mengubah).
+
+Data, tujuan, dan job backup tidak berubah di kedua pilihan. Tanpa pertanyaan: `curl -fsSL …/install.sh | BB_ACTION=update sh` (tambah `BB_FORCE=1` untuk tetap update walau ada pekerjaan berjalan).
 
 Reset password admin: `cd /opt/backupbro && docker compose exec -T backupbro bbpanel create-admin --username admin` lalu ketik password baru dan tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
 
