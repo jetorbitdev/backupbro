@@ -25,7 +25,7 @@ export interface Settings {
   verify: { checkCron: string; checkSubsetPercent: number; restoreTestCron: string };
 }
 
-export type DestType = "s3" | "sftp" | "ftp" | "rest" | "local";
+export type DestType = "s3" | "sftp" | "ftp" | "rest" | "local" | "gdrive";
 
 export interface DestCheck {
   at: string;

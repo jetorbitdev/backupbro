@@ -42,7 +42,7 @@ export const DestTypePicker: FC = () => (
         <DestChoice small kind="sftp" title="SFTP" desc="Server lain via SSH" />
         <DestChoice small kind="ftp" title="FTP / FTPS" desc="Hosting atau storage box dengan FTP" />
         <DestChoice small kind="local" title="Folder lokal" desc="Disk lain di VM ini. Cocok untuk salinan kedua" />
-        <DestChoice small kind="gdrive" title="Google Drive" desc="Login di browser laptop, lalu tempel kodenya di sini" disabled />
+        <DestChoice small kind="gdrive" title="Google Drive" desc="Login dengan akun Google. Cocok untuk salinan kedua" />
         <DestChoice small kind="onedrive" title="OneDrive" desc="Login di browser laptop, lalu tempel kodenya di sini" disabled />
       </div>
     </section>
@@ -189,6 +189,61 @@ const CloudflareConnect: FC = () => (
   </section>
 );
 
+/** Google Drive OAuth: login in a new tab, paste the address Google redirects to. */
+const GoogleDriveConnect: FC = () => (
+  <section class="card-inset stack-md" id="gd-connect" aria-labelledby="gd-h">
+    <div class="row-between">
+      <h3 id="gd-h">Akun Google</h3>
+      <span class="dot-status dot-muted" id="gd-state" role="status" aria-live="polite">
+        Belum terhubung
+      </span>
+    </div>
+    <ol class="small steps-list">
+      <li>
+        Tekan <strong>Login dengan Google</strong>. Halaman login Google terbuka di tab baru.
+      </li>
+      <li>Pilih akun, lalu izinkan akses.</li>
+      <li>
+        Browser lalu membuka alamat <span class="mono">127.0.0.1:53682</span> yang gagal dimuat. Itu wajar. Salin seluruh alamat dari address bar dan tempel di bawah.
+      </li>
+    </ol>
+    <div class="actions">
+      <button type="button" class="btn btn-primary" id="gd-start">
+        Login dengan Google
+      </button>
+      <span class="status-line" id="gd-start-status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="stack-sm" id="gd-finish-box" hidden>
+      <div class="field">
+        <label for="gd-code">Alamat dari address bar</label>
+        <input class="input mono" id="gd-code" autocomplete="off" spellcheck={false} placeholder="http://127.0.0.1:53682/?state=…&code=…" />
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="gd-finish">
+          Selesaikan login
+        </button>
+        <a class="link-btn" id="gd-reopen" href="#" target="_blank" rel="noopener noreferrer">
+          Buka lagi halaman login
+        </a>
+        <span class="status-line" id="gd-finish-status" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+    <details class="more" id="gd-manual">
+      <summary>Sudah punya token dari rclone</summary>
+      <div class="stack-sm">
+        <p class="xs muted">
+          Di komputer yang punya browser dan rclone, jalankan perintah ini, login, lalu tempel JSON token yang muncul.
+        </p>
+        <pre class="code" id="gd-cmd">rclone authorize "drive" "eyJzY29wZSI6ImRyaXZlLmZpbGUifQ"</pre>
+        <div class="field">
+          <label for="gd-token">Token</label>
+          <textarea class="textarea" id="gd-token" name="token" rows={3} data-secret="1" spellcheck={false} placeholder='{"access_token":"…","refresh_token":"…"}'></textarea>
+        </div>
+      </div>
+    </details>
+  </section>
+);
+
 export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }) => (
   <div class="split" id="dest-connect">
     <section aria-labelledby="dc-h" class="card split-main stack">
@@ -257,13 +312,30 @@ export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }
         </div>
       </div>
 
+      <div class="stack" data-panel="gdrive" hidden>
+        <GoogleDriveConnect />
+        <Inp id="g-path" name="path" label="Folder di Google Drive" mono placeholder="backupbro/vps-toko-01" hint="Dibuat otomatis bila belum ada. BackupBro hanya bisa melihat file yang dibuatnya sendiri di Drive Anda." />
+        <details class="more">
+          <summary>Opsi lanjutan</summary>
+          <div class="stack-md">
+            <p class="xs muted">Client ID sendiri dari Google Cloud Console (jenis Desktop app) menghindari batas kuota bersama. Isi sebelum menekan Login dengan Google.</p>
+            <div class="grid-2">
+              <Inp id="g-client-id" name="clientId" label="Client ID OAuth (opsional)" mono />
+              <Inp id="g-client-secret" name="clientSecret" label="Client secret (opsional)" type="password" secret />
+              <Inp id="g-team-drive" name="teamDrive" label="ID shared drive (opsional)" mono hint="Untuk Google Workspace. Kosongkan untuk My Drive." />
+              <Inp id="g-root" name="rootFolderId" label="ID folder induk (opsional)" mono hint="Kosongkan supaya folder dibuat di root Drive." />
+            </div>
+          </div>
+        </details>
+      </div>
+
       <div class="stack" data-panel="local" hidden>
         <div class="note">Folder lokal ada di VM yang sama. Pakai hanya sebagai salinan kedua, bukan satu-satunya tujuan.</div>
         <Inp id="l-path" name="path" label="Path di dalam container" mono placeholder="/host/mnt/disk2/backup" hint="Folder host terlihat di bawah /host. Contoh: /host/mnt/disk2/backup." />
       </div>
 
       {standaloneEdit ? null : (
-        <details class="more">
+        <details class="more" id="d-repopass-more">
           <summary>Password repository (opsional)</summary>
           <div class="stack-sm">
             <Inp id="d-repopass" name="repoPassword" label="Password repository restic" type="password" secret hint="Kosongkan supaya BackupBro membuat password acak yang mudah dibaca. Isi hanya kalau repository sudah ada di alamat ini." />

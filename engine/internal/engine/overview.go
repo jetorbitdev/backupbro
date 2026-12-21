@@ -47,7 +47,7 @@ type Rule32110 struct {
 	Items []RuleItem `json:"items"`
 }
 
-var typeNames = map[string]string{model.DestS3: "S3", model.DestSFTP: "SFTP", model.DestFTP: "FTP", model.DestRest: "rest-server", model.DestLocal: "folder lokal"}
+var typeNames = map[string]string{model.DestS3: "S3", model.DestSFTP: "SFTP", model.DestFTP: "FTP", model.DestRest: "rest-server", model.DestLocal: "folder lokal", model.DestGDrive: "Google Drive"}
 
 // mediaKey identifies the storage medium: type plus host/provider.
 func mediaKey(d model.Destination) string {
@@ -58,6 +58,11 @@ func mediaKey(d model.Destination) string {
 		return "ssh|" + strings.ToLower(d.Config.Host)
 	case model.DestRest:
 		return "rest|" + strings.ToLower(kit.StorageName(d.Type, d.Config))
+	case model.DestGDrive:
+		if d.Config.TeamDrive != "" {
+			return "gdrive|" + d.Config.TeamDrive
+		}
+		return "gdrive"
 	}
 	return "local"
 }

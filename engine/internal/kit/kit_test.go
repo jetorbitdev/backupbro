@@ -101,6 +101,8 @@ func TestFromAddress(t *testing.T) {
 		{"ftp://u@ftp.example.com:21/backupbro", model.DestFTP, model.DestConfig{Host: "ftp.example.com", Port: 21, User: "u", Path: "/backupbro"}},
 		{"rest:https://toko:rahasia@backup.example.com:8000/toko", model.DestRest, model.DestConfig{URL: "https://backup.example.com:8000/toko", User: "toko"}},
 		{"/data/local-repo", model.DestLocal, model.DestConfig{Path: "/data/local-repo"}},
+		{"gdrive:backupbro/vps-toko-01", model.DestGDrive, model.DestConfig{Path: "backupbro/vps-toko-01"}},
+		{"gdrive:", model.DestGDrive, model.DestConfig{Path: "backupbro"}},
 	}
 	for _, c := range cases {
 		typ, cfg, err := FromAddress(c.addr)
@@ -113,5 +115,53 @@ func TestFromAddress(t *testing.T) {
 	}
 	if _, err := Parse("bukan recovery kit"); err != ErrInvalid {
 		t.Errorf("teks acak: %v", err)
+	}
+}
+
+func TestGDriveRoundTrip(t *testing.T) {
+	tok := `{"access_token":"ya29","token_type":"Bearer","refresh_token":"1//rt","expiry":"2026-12-21T14:42:45+07:00"}`
+	k := Kit{
+		Type:         model.DestGDrive,
+		Config:       model.DestConfig{Path: "backupbro/vps-toko-01", RootFolderID: "1AbC", TeamDrive: "0AXyz", ClientID: "cid.apps.googleusercontent.com"},
+		RepoPassword: "tebing-mangga-7Q-sepatu-arus-41",
+		Hostname:     "vps-toko-01",
+		CreatedAt:    time.Date(2026, 12, 15, 2, 0, 0, 0, time.UTC),
+		Secrets:      model.Secrets{"token": tok, "clientSecret": "cs"},
+	}
+	text, err := Text(k, "gdrive:backupbro/vps-toko-01", &model.CheckResult{}, time.UTC)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "Alamat backup: gdrive:backupbro/vps-toko-01\n") || !strings.Contains(text, "Jenis storage: Google Drive\n") {
+		t.Fatalf("teks:\n%s", text)
+	}
+	got, err := Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Type != model.DestGDrive || got.Config != k.Config || got.Secrets["token"] != tok || got.Secrets["clientSecret"] != "cs" {
+		t.Fatalf("parse: %+v", got)
+	}
+	if n := NeedsSecrets(got); len(n) != 0 {
+		t.Fatalf("needsSecrets: %v", n)
+	}
+	if StorageName(got.Type, got.Config) != "Google Drive" {
+		t.Fatal(StorageName(got.Type, got.Config))
+	}
+
+	// Without credentials the token is asked for.
+	k.Secrets = nil
+	text, _ = Text(k, "gdrive:backupbro/vps-toko-01", nil, time.UTC)
+	got, err = Parse(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := NeedsSecrets(got); len(n) != 1 || n[0] != "token" {
+		t.Fatalf("needsSecrets: %v", n)
+	}
+	// Address lines alone still give the folder.
+	got, err = Parse("Alamat backup: gdrive:backupbro/vps-toko-01\nPassword backup: pw\n")
+	if err != nil || got.Type != model.DestGDrive || got.Config.Path != "backupbro/vps-toko-01" {
+		t.Fatalf("baris saja: %+v %v", got, err)
 	}
 }

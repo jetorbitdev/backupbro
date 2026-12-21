@@ -14,6 +14,8 @@ const (
 	DestFTP   = "ftp"
 	DestRest  = "rest"
 	DestLocal = "local"
+	// DestGDrive is Google Drive, reached by restic through rclone.
+	DestGDrive = "gdrive"
 )
 
 // Secrets is a flat map of secret field name → value.
@@ -36,6 +38,10 @@ type DestConfig struct {
 	TLS  bool   `json:"tls,omitempty"`
 	// rest
 	URL string `json:"url,omitempty"`
+	// gdrive (Path is the folder inside Drive)
+	RootFolderID string `json:"rootFolderId,omitempty"`
+	TeamDrive    string `json:"teamDrive,omitempty"`
+	ClientID     string `json:"clientId,omitempty"`
 }
 
 // IsR2 reports whether an S3 config points at Cloudflare R2. Destinations
@@ -59,6 +65,8 @@ func (c DestConfig) View(typ string) map[string]any {
 		return map[string]any{"url": c.URL, "user": c.User}
 	case DestLocal:
 		return map[string]any{"path": c.Path}
+	case DestGDrive:
+		return map[string]any{"path": c.Path, "rootFolderId": c.RootFolderID, "teamDrive": c.TeamDrive, "clientId": c.ClientID}
 	}
 	return map[string]any{}
 }
@@ -107,7 +115,7 @@ type Destination struct {
 // SecretKeys returns the names of non-empty secrets except repoPassword.
 func (d *Destination) SecretKeys() []string {
 	keys := []string{}
-	for _, k := range []string{"accessKeyId", "secretAccessKey", "password", "privateKey"} {
+	for _, k := range []string{"accessKeyId", "secretAccessKey", "password", "privateKey", "token", "clientSecret"} {
 		if d.Secrets[k] != "" {
 			keys = append(keys, k)
 		}

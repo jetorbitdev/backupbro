@@ -28,6 +28,7 @@ const SECRET_LABEL: Record<string, { label: string; area?: boolean; secret?: boo
   secretAccessKey: { label: "Application key / secret key", secret: true },
   password: { label: "Password", secret: true },
   privateKey: { label: "Private key (PEM)", area: true },
+  token: { label: "Token Google Drive (JSON dari rclone authorize)", area: true },
   repoPassword: { label: "Password backup", secret: true },
 };
 

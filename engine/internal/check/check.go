@@ -20,8 +20,10 @@ import (
 
 // Options tunes a probe.
 type Options struct {
-	DataDir string        // known_hosts lives at DataDir/known_hosts
-	Timeout time.Duration // overall probe timeout; default 30s if zero
+	DataDir   string        // known_hosts lives at DataDir/known_hosts
+	TmpDir    string        // temporary files (rclone config); default os.TempDir()
+	RcloneBin string        // default "rclone"
+	Timeout   time.Duration // overall probe timeout; default 30s if zero
 }
 
 const defaultTimeout = 30 * time.Second
@@ -31,11 +33,12 @@ const defaultTimeout = 30 * time.Second
 type prober func(ctx context.Context, cfg model.DestConfig, sec model.Secrets, opt Options, res *model.CheckResult) error
 
 var probers = map[string]prober{
-	model.DestLocal: probeLocal,
-	model.DestS3:    probeS3,
-	model.DestSFTP:  probeSFTP,
-	model.DestFTP:   probeFTP,
-	model.DestRest:  probeRest,
+	model.DestLocal:  probeLocal,
+	model.DestS3:     probeS3,
+	model.DestSFTP:   probeSFTP,
+	model.DestFTP:    probeFTP,
+	model.DestRest:   probeRest,
+	model.DestGDrive: probeGDrive,
 }
 
 // Run probes the destination. It never panics and always returns within
@@ -43,6 +46,9 @@ var probers = map[string]prober{
 func Run(ctx context.Context, typ string, cfg model.DestConfig, sec model.Secrets, opt Options) model.CheckResult {
 	if opt.Timeout <= 0 {
 		opt.Timeout = defaultTimeout
+		if typ == model.DestGDrive {
+			opt.Timeout = gdriveTimeout
+		}
 	}
 	probe := probers[typ]
 	if probe == nil {

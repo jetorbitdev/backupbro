@@ -125,7 +125,7 @@ func baseEnv() []string {
 	var env []string
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(k, "RESTIC_") || strings.HasPrefix(k, "AWS_") || strings.HasPrefix(k, "RCLONE_CONFIG_") || k == "GOMAXPROCS" || k == "GOMEMLIMIT" {
+		if strings.HasPrefix(k, "RESTIC_") || strings.HasPrefix(k, "AWS_") || strings.HasPrefix(k, "RCLONE_CONFIG_") || k == "RCLONE_CONFIG" || k == "GOMAXPROCS" || k == "GOMEMLIMIT" {
 			continue
 		}
 		env = append(env, kv)
@@ -236,6 +236,9 @@ func friendlyMessage(l string) string {
 		{"i/o timeout", "Server tujuan tidak menjawab (timeout)"},
 		{"permission denied", "Akses ditolak"},
 		{"no space left", "Disk penuh"},
+		{"invalid_grant", "Token Google Drive ditolak atau sudah dicabut. Hubungkan ulang akun Google"},
+		{"storagequotaexceeded", "Ruang Google Drive penuh"},
+		{"userratelimitexceeded", "Google Drive membatasi permintaan (rate limit), coba lagi nanti"},
 	}
 	for _, h := range hints {
 		if strings.Contains(low, h.needle) {

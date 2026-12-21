@@ -3,7 +3,7 @@
 Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Satu container Docker, RAM sekitar 60 MB saat diam, cukup untuk VPS 512 MB.
 
 - **Sumber:** folder di VPS, volume Docker, MySQL/MariaDB, PostgreSQL, MongoDB, SQLite, serta folder dan database di server lain lewat SSH.
-- **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, rest-server, folder lokal.
+- **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, Google Drive (termasuk shared drive), rest-server, folder lokal.
 - **Pulihkan:** per file/folder atau per database, ke lokasi asli atau lokasi baru. Bisa juga memulihkan seluruh VPS ke VM baru dari Recovery Kit.
 - **3-2-1-1-0:** Beranda menilai setiap jadwal: 3 salinan, 2 media, 1 offsite, 1 immutable, 0 error.
 
@@ -105,4 +105,5 @@ Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar).
 - `pg_dump` di image versi 17: server PostgreSQL 18 belum didukung.
 - MongoDB dengan database `*` disimpan sebagai satu arsip, bukan per database.
 - "Unduh PDF" Recovery Kit memakai dialog cetak browser.
-- Google Drive, OneDrive, dan ringkasan harian belum ada.
+- Google Drive tidak tahan ransomware (token selalu bisa menghapus), jadi cocok sebagai salinan tambahan saja.
+- OneDrive dan ringkasan harian belum ada.

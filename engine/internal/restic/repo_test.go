@@ -100,3 +100,60 @@ func TestOpenRestAndFTP(t *testing.T) {
 		t.Fatalf("ftp: %s %v", r.URL, r.Env)
 	}
 }
+
+func TestOpenGDrive(t *testing.T) {
+	tmp := t.TempDir()
+	c := New("restic", "/usr/local/bin/rclone", t.TempDir(), tmp, "/data")
+	tok := `{"access_token":"a","refresh_token":"1//r","token_type":"Bearer"}`
+	d := model.Destination{Type: model.DestGDrive, Config: model.DestConfig{Path: "/backupbro/vps1/", TeamDrive: "0AB"},
+		Secrets: model.Secrets{"repoPassword": "pw", "token": tok, "clientSecret": "cs"}}
+	if a := Address(d.Type, d.Config); a != "gdrive:backupbro/vps1" {
+		t.Fatalf("address: %s", a)
+	}
+	for _, secondary := range []bool{false, true} {
+		r, err := c.Open(context.Background(), d, secondary)
+		if err != nil {
+			t.Fatal(err)
+		}
+		alias := map[bool]string{false: "BBSRC", true: "BBDST"}[secondary]
+		env := envMap(r.Env)
+		p := "RCLONE_CONFIG_" + alias + "_"
+		if r.URL != "rclone:"+strings.ToLower(alias)+":backupbro/vps1" || env[p+"TYPE"] != "drive" || env[p+"TOKEN"] != tok ||
+			env[p+"SCOPE"] != "drive.file" || env[p+"USE_TRASH"] != "false" || env[p+"TEAM_DRIVE"] != "0AB" || env[p+"CLIENT_SECRET"] != "cs" {
+			t.Fatalf("gdrive %v: %s %v", secondary, r.URL, r.Env)
+		}
+		if len(r.Opts) != 2 || r.Opts[1] != "rclone.program=/usr/local/bin/rclone" {
+			t.Fatalf("opts: %v", r.Opts)
+		}
+		conf := env["RCLONE_CONFIG"]
+		if !strings.HasPrefix(conf, tmp) {
+			t.Fatalf("RCLONE_CONFIG harus di TmpDir: %q", conf)
+		}
+		if _, err := os.Stat(conf); err != nil {
+			t.Fatal(err)
+		}
+		// The variable must survive the environment filtering.
+		if got := envMap(c.env(r, nil))["RCLONE_CONFIG"]; got != conf {
+			t.Fatalf("env restic: %q", got)
+		}
+		r.Close()
+		if _, err := os.Stat(conf); !os.IsNotExist(err) {
+			t.Fatalf("config sementara tidak dihapus: %v", err)
+		}
+	}
+
+	d.Secrets["token"] = `{"access_token":"a"}`
+	if _, err := c.Open(context.Background(), d, false); err == nil {
+		t.Fatal("token tanpa refresh_token harus ditolak")
+	}
+}
+
+func TestBaseEnvDropsRcloneConfig(t *testing.T) {
+	t.Setenv("RCLONE_CONFIG", "/root/.config/rclone/rclone.conf")
+	t.Setenv("RCLONE_CONFIG_X_TYPE", "s3")
+	for _, kv := range baseEnv() {
+		if strings.HasPrefix(kv, "RCLONE_CONFIG") {
+			t.Fatalf("env bocor: %s", kv)
+		}
+	}
+}

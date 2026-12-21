@@ -18,11 +18,13 @@ export function destDetail(d: Destination): string {
       return str(c.url);
     case "local":
       return str(c.path);
+    case "gdrive":
+      return [str(c.path), str(c.teamDrive) ? "shared drive" : ""].filter(Boolean).join(" · ");
   }
   return d.repository;
 }
 
-const TYPE_LABEL: Record<string, string> = { s3: "S3", sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal" };
+const TYPE_LABEL: Record<string, string> = { s3: "S3", sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal", gdrive: "Google Drive" };
 
 const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string> }> = ({ d, ctx, jobNames }) => {
   const ch = d.check;
@@ -133,7 +135,9 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
               {ch.immutable
                 ? `Penyerang yang menguasai VM ini tidak bisa menghapus atau mengubah backup di sini${lock?.enabled ? ` sampai masa kunci ${lock.days} hari habis` : ""}. Karena itu, kredensial di VM ini sengaja dibuat tanpa izin hapus.`
                 : ch.canDelete
-                  ? r2
+                  ? d.type === "gdrive"
+                    ? "Token Google Drive selalu bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Pakai sebagai salinan kedua, dengan tujuan utama yang tahan ransomware."
+                    : r2
                     ? "Token R2 selalu bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Aktifkan bucket lock di bucket ini (Settings → Bucket lock rules), lalu uji ulang."
                     : "Kredensial ini bisa menghapus backup. Kalau VM ini diambil alih, backup di sini ikut bisa dihapus. Buat key tanpa izin hapus, atau aktifkan Object Lock, lalu ganti kredensial."
                   : "Kredensial tidak bisa menghapus, tetapi storage ini belum terbukti tahan ransomware."}
@@ -172,12 +176,13 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
 };
 
 export const TujuanPage: FC<{ ctx: PageCtx; destinations: Destination[]; overview: Overview | null; jobNames: Map<string, string> }> = ({ ctx, destinations, overview, jobNames }) => (
-  <AppLayout title="Tujuan backup" ctx={ctx} active="tujuan" script="tujuan">
-    <PageHead title="Tujuan backup" sub="Tempat backup disimpan, di luar VM ini.">
+  <AppLayout title="Tujuan backup" ctx={ctx} active="tujuan" script="tujuan" head={
+<PageHead title="Tujuan backup" sub="Tempat backup disimpan, di luar VM ini.">
       <a href="/tujuan/baru" class="btn btn-primary">
         + Tambah tujuan
       </a>
     </PageHead>
+}>
     <div class="status-line" id="tujuan-status" role="status" aria-live="polite"></div>
     {destinations.length === 0 ? (
       <section class="card stack-md">

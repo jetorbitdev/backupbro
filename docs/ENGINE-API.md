@@ -93,7 +93,7 @@ Dipakai panel untuk memutuskan halaman pertama.
 {
   "id": "d1",
   "name": "Backblaze B2",
-  "type": "s3",                      // s3 | sftp | ftp | rest | local
+  "type": "s3",                      // s3 | sftp | ftp | rest | local | gdrive
   "config": { /* per type, lihat bawah */ },
   "secretsSet": ["accessKeyId", "secretAccessKey"],
   "repoPasswordSet": true,
@@ -124,6 +124,9 @@ Config per type (field rahasia ada di `secrets`):
 | `ftp` | `host`, `port` (21), `user`, `path`, `tls` (bool, explicit FTPS) | `password` |
 | `rest` | `url` (contoh `https://backup.example.com:8000/toko`), `user` | `password` |
 | `local` | `path` (path di dalam container, misal `/data/local-repo` atau `/host/mnt/disk2/backup`) | — |
+| `gdrive` | `path` (folder di Google Drive, contoh `backupbro/vps-toko-01`; garis miring di awal/akhir dibuang, kosong → `backupbro`), `rootFolderId` (opsional), `teamDrive` (opsional, ID shared drive), `clientId` (opsional, OAuth client sendiri) | `token` (JSON token OAuth rclone, wajib berisi `refresh_token`; didapat dari `/v1/gdrive/auth/*`), `clientSecret` (opsional) |
+
+`gdrive`: `repository` = `gdrive:<path>`. restic memakai backend rclone (`rclone:<alias>:<path>`, `type=drive`, `scope=drive.file`, `use_trash=false` supaya prune benar-benar mengosongkan ruang). Token yang di-refresh rclone ditulis ke file config sementara per repository, bukan ke `$HOME`. Cek tujuan selalu `immutable: false` (token selalu bisa menghapus) dan menambahkan sisa ruang Drive ke `messages` bila tersedia. Token tanpa `refresh_token` → `400 invalid_request`.
 
 `repoPassword` (password repository restic) dikirim di `secrets.repoPassword`. Jika kosong saat membuat tujuan, engine membuat password acak yang mudah dibaca (contoh `tebing-mangga-7Q-sepatu-arus-41`).
 
@@ -169,6 +172,24 @@ Body `{"token", "accountId", "jurisdiction": ""|"eu", "bucket", "create": bool, 
 4. Tunggu hingga 45 detik sampai key baru bisa me-list bucket.
 
 → `{"config": {endpoint, bucket, prefix, region: "auto", provider: "r2"}, "secrets": {"accessKeyId","secretAccessKey"}, "tokenName", "createdBucket", "lockDays", "ready", "messages": []}`. Hasilnya belum disimpan; panel mengisi form tujuan, menguji, lalu menyimpan lewat `POST /v1/destinations` seperti biasa.
+
+### Google Drive: login OAuth
+
+Server tidak punya browser dan panel bisa dibuka dari jauh, jadi engine menjalankan `rclone authorize drive` di server (mendengarkan `127.0.0.1:53682`) dan pengguna menempelkan alamat redirect Google kembali ke panel. Hanya satu sesi berjalan; memulai sesi baru menghentikan sesi lama. Sesi habis setelah 10 menit. Token tidak pernah dicatat di log.
+
+### `POST /v1/gdrive/auth/start`
+Body `{"clientId": "", "clientSecret": ""}` (keduanya opsional; kosong = OAuth client bawaan rclone). →
+```json
+{"sessionId": "3f9c…", "authUrl": "https://accounts.google.com/o/oauth2/auth?…", "expiresAt": "2026-12-21T07:10:00Z"}
+```
+Panel membuka `authUrl` di tab baru. rclone tidak bisa dijalankan atau port 53682 sedang dipakai → `503 gdrive_auth_unavailable`.
+
+### `POST /v1/gdrive/auth/finish`
+Body `{"sessionId": "…", "redirectUrl": "…"}`. Setelah pengguna menekan Izinkan, Google mengalihkan browser ke `http://127.0.0.1:53682/?state=…&code=…`, yang gagal dibuka di komputer pengguna. `redirectUrl` boleh berupa alamat lengkap itu, query string-nya saja, atau kode saja. → `{"token": "<JSON token rclone>"}`. Panel mengirim token itu sebagai `secrets.token` saat menguji atau menyimpan tujuan `gdrive`.
+
+Error:
+- `404 gdrive_session_expired`: `sessionId` bukan sesi yang sedang berjalan. `410 gdrive_session_expired`: sesi sudah lewat 10 menit atau proses rclone berhenti. Pesan: "Sesi login Google sudah habis. Mulai lagi."
+- `400 gdrive_auth_failed`: akses ditolak di halaman Google, alamat tanpa kode, `state` milik login lain (sesi tetap berjalan), atau Google menolak kode (sesi berakhir). `error` berisi alasannya.
 
 ## Jadwal (jobs)
 

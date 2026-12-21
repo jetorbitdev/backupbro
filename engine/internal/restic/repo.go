@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"backupbro/engine/internal/gdrive"
 	"backupbro/engine/internal/model"
 )
 
@@ -68,8 +69,9 @@ func port(p, def int) int {
 
 // Address is the repository string shown to users and written into the
 // Recovery Kit. It is the restic -r value for s3, rest, local and sftp; FTP
-// is shown as ftp://user@host:port/path because restic reaches it through an
-// rclone remote that only exists in the engine's environment.
+// is shown as ftp://user@host:port/path and Google Drive as gdrive:<folder>
+// because restic reaches them through an rclone remote that only exists in
+// the engine's environment.
 func Address(typ string, cfg model.DestConfig) string {
 	switch typ {
 	case model.DestS3:
@@ -89,6 +91,8 @@ func Address(typ string, cfg model.DestConfig) string {
 		return "rest:" + strings.TrimPrefix(cfg.URL, "rest:")
 	case model.DestLocal:
 		return cfg.Path
+	case model.DestGDrive:
+		return "gdrive:" + gdrivePath(cfg)
 	}
 	return ""
 }
@@ -179,6 +183,23 @@ func (c *Client) Open(ctx context.Context, d model.Destination, secondary bool) 
 		r.URL = "rclone:" + alias + ":" + cfg.Path
 		r.Env = c.rcloneEnv(alias, vals)
 		r.Opts = c.rcloneOpts()
+	case model.DestGDrive:
+		if err := gdrive.ValidToken(d.Secrets["token"]); err != nil {
+			return nil, err
+		}
+		// rclone writes a refreshed access token back to its config file.
+		// Point it at a throwaway file so tokens never land in $HOME; the
+		// refresh token itself does not change. When both sides of a copy are
+		// Google Drive the last RCLONE_CONFIG wins, which is fine: each
+		// remote keeps its own section and the env values take precedence.
+		conf, err := writeTempFile(c.TmpDir, "rclone-*.conf", "")
+		if err != nil {
+			return nil, err
+		}
+		r.cleanup = append(r.cleanup, conf)
+		r.URL = "rclone:" + alias + ":" + gdrivePath(cfg)
+		r.Env = append(c.rcloneEnv(alias, gdrive.RcloneValues(cfg, d.Secrets)), "RCLONE_CONFIG="+conf)
+		r.Opts = c.rcloneOpts()
 	case model.DestRest:
 		u, err := url.Parse(strings.TrimPrefix(cfg.URL, "rest:"))
 		if err != nil || u.Host == "" {
@@ -194,6 +215,13 @@ func (c *Client) Open(ctx context.Context, d model.Destination, secondary bool) 
 		return nil, fmt.Errorf("jenis tujuan tidak dikenal: %s", d.Type)
 	}
 	return r, nil
+}
+
+func gdrivePath(cfg model.DestConfig) string {
+	if p := strings.Trim(cfg.Path, "/"); p != "" {
+		return p
+	}
+	return gdrive.DefaultPath
 }
 
 func fileExists(p string) bool {
@@ -241,7 +269,16 @@ func (c *Client) Obscure(ctx context.Context, password string) (string, error) {
 
 // WriteKeyFile writes a private key to a 0600 temp file under dir.
 func WriteKeyFile(dir, key string) (string, error) {
-	f, err := os.CreateTemp(dir, "sshkey-*")
+	key = strings.ReplaceAll(key, "\r\n", "\n")
+	if !strings.HasSuffix(key, "\n") {
+		key += "\n"
+	}
+	return writeTempFile(dir, "sshkey-*", key)
+}
+
+// writeTempFile creates a 0600 file under dir holding content.
+func writeTempFile(dir, pattern, content string) (string, error) {
+	f, err := os.CreateTemp(dir, pattern)
 	if err != nil {
 		return "", err
 	}
@@ -250,11 +287,7 @@ func WriteKeyFile(dir, key string) (string, error) {
 		os.Remove(f.Name())
 		return "", err
 	}
-	key = strings.ReplaceAll(key, "\r\n", "\n")
-	if !strings.HasSuffix(key, "\n") {
-		key += "\n"
-	}
-	if _, err := f.WriteString(key); err != nil {
+	if _, err := f.WriteString(content); err != nil {
 		f.Close()
 		os.Remove(f.Name())
 		return "", err

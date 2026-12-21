@@ -1,8 +1,9 @@
 import { $, $$, api, busy, errorMessage, h, icon, setStatus, ApiError } from "./lib";
 import type { DestCheck, DestType, Destination } from "../types";
-import { mountCloudflare } from "./cfconnect";
+import { mountCloudflare, slug } from "./cfconnect";
+import { mountDrive } from "./gdconnect";
 
-export type Kind = "s3-lock" | "rest" | "s3" | "sftp" | "ftp" | "local";
+export type Kind = "s3-lock" | "rest" | "s3" | "sftp" | "ftp" | "local" | "gdrive";
 
 interface S3Preset {
   label: string;
@@ -80,7 +81,7 @@ export const S3_PRESETS: Record<string, S3Preset> = {
   },
 };
 
-export const KIND_TYPE: Record<Kind, DestType> = { "s3-lock": "s3", s3: "s3", rest: "rest", sftp: "sftp", ftp: "ftp", local: "local" };
+export const KIND_TYPE: Record<Kind, DestType> = { "s3-lock": "s3", s3: "s3", rest: "rest", sftp: "sftp", ftp: "ftp", local: "local", gdrive: "gdrive" };
 
 export const NEXT_LABEL: Record<Kind, string> = {
   "s3-lock": "Lanjut: hubungkan S3",
@@ -89,6 +90,7 @@ export const NEXT_LABEL: Record<Kind, string> = {
   sftp: "Lanjut: hubungkan SFTP",
   ftp: "Lanjut: hubungkan FTP",
   local: "Lanjut: pilih folder",
+  gdrive: "Lanjut: hubungkan Google Drive",
 };
 
 export interface DestValue {
@@ -146,6 +148,9 @@ export function renderCheck(list: HTMLElement, msgs: HTMLElement, check: DestChe
   const out: HTMLElement[] = [];
   if (check.error) out.push(h("div", { class: "form-error", role: "alert" }, check.error));
   if (check.immutable) out.push(h("div", { class: "form-ok" }, "Tahan ransomware: backup di sini tidak bisa dihapus dari VM ini."));
+  else if (type === "gdrive") {
+    // the engine's check messages already explain that Drive tokens can delete
+  }
   else if (check.canDelete && check.ok && r2)
     out.push(h("div", { class: "banner banner-warn" }, h("div", { class: "banner-text" }, "Token R2 selalu bisa menghapus backup, jadi penyerang yang menguasai VM ini juga bisa. Aktifkan bucket lock di bucket ini (Settings → Bucket lock rules), lalu uji lagi.")));
   else if (check.canDelete && check.ok)
@@ -225,7 +230,16 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
     if (!endpointTouched) setVal("d-endpoint", preset().endpoint(val("d-region")));
   });
 
-  const DEFAULT_NAME: Record<DestType, string> = { s3: "", sftp: "Server SFTP", ftp: "Server FTP", rest: "rest-server", local: "Folder lokal" };
+  const DEFAULT_NAME: Record<DestType, string> = { s3: "", sftp: "Server SFTP", ftp: "Server FTP", rest: "rest-server", local: "Folder lokal", gdrive: "Google Drive" };
+
+  const drive = mountDrive(root, {
+    client: () => ({ clientId: val("g-client-id"), clientSecret: val("g-client-secret") }),
+    connected: () => {
+      invalidate();
+      $<HTMLButtonElement>("#d-test", root)?.click();
+    },
+  });
+  if (!edit && !val("g-path")) setVal("g-path", `backupbro/${slug(opts.hostname || "server") || "server"}`);
 
   const setKind = (k: Kind) => {
     kind = k;
@@ -275,6 +289,13 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
       case "local":
         setVal("l-path", c.path);
         break;
+      case "gdrive":
+        setVal("g-path", c.path);
+        setVal("g-client-id", c.clientId);
+        setVal("g-team-drive", c.teamDrive);
+        setVal("g-root", c.rootFolderId);
+        drive.markSaved(opts.initial.secretsSet.includes("token"));
+        break;
     }
     for (const el of $$<HTMLInputElement>("[data-secret]", root)) el.placeholder = "Tersimpan. Kosongkan jika tidak diganti.";
     if (opts.initial.check) renderCheck(list, msgs, opts.initial.check, opts.initial.type, false, String(c.provider ?? ""));
@@ -320,6 +341,20 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
         config = { url: val("r-url").replace(/\/+$/, ""), user: val("r-user") };
         sec("password", "r-pass");
         break;
+      case "gdrive":
+        config = { path: val("g-path").replace(/^\/+|\/+$/g, ""), clientId: val("g-client-id"), teamDrive: val("g-team-drive"), rootFolderId: val("g-root") };
+        sec("token", "gd-token");
+        sec("clientSecret", "g-client-secret");
+        if (secrets.token) {
+          try {
+            const t = JSON.parse(secrets.token) as { refresh_token?: string };
+            if (!t.refresh_token) return "Token tidak berisi refresh_token. Login ulang dengan Google.";
+          } catch {
+            return "Token harus berupa JSON dari rclone authorize.";
+          }
+        }
+        if (!edit && !secrets.token) missing = "akun Google: tekan Login dengan Google";
+        break;
       case "local":
         missing = need(["l-path", "path"]);
         if (val("l-path") && !val("l-path").startsWith("/")) return "Path harus diawali /.";
@@ -348,7 +383,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
         const ok = check.ok && check.canWrite && check.canRead;
         setStatus(testStatus, ok ? "Koneksi berhasil." : check.error || "Uji koneksi gagal.", ok ? "ok" : "err");
         if (check.repoInitialized) {
-          const det = root.querySelector<HTMLDetailsElement>("details.more");
+          const det = root.querySelector<HTMLDetailsElement>("#d-repopass-more");
           if (det) det.open = true;
         }
         listeners.forEach((cb) => cb(ok ? check : null));
@@ -373,7 +408,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
       return d;
     } catch (err) {
       if (err instanceof ApiError && err.code === "wrong_repo_password") {
-        const det = root.querySelector<HTMLDetailsElement>("details.more");
+        const det = root.querySelector<HTMLDetailsElement>("#d-repopass-more");
         if (det) det.open = true;
         input("d-repopass")?.focus();
         setStatus(status, "Sudah ada repository di alamat ini dan password repository salah. Isi password repository yang lama.", "err");

@@ -12,7 +12,7 @@ import (
 )
 
 func TestUnknownType(t *testing.T) {
-	res := Run(context.Background(), "gdrive", model.DestConfig{}, nil, Options{})
+	res := Run(context.Background(), "onedrive", model.DestConfig{}, nil, Options{})
 	if res.OK || res.Error != "Jenis tujuan tidak dikenal" {
 		t.Fatalf("got %+v", res)
 	}

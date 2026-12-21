@@ -142,3 +142,35 @@ func TestAPIFlow(t *testing.T) {
 		t.Fatalf("404: %d %v", code, out)
 	}
 }
+
+func TestGDriveAuthRoutes(t *testing.T) {
+	e, err := engine.New(engine.Config{DataDir: t.TempDir(), HostRoot: t.TempDir(), TZ: "UTC", ResticBin: "restic", Version: "test", ConfigDebounce: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { e.Close() })
+	srv := httptest.NewServer(New(e, "token-uji"))
+	t.Cleanup(srv.Close)
+
+	code, out := call(t, srv, "POST", "/v1/gdrive/auth/finish", "token-uji", map[string]any{"sessionId": "tidak-ada", "redirectUrl": "code=x"})
+	if code != 404 || out["code"] != "gdrive_session_expired" || out["error"] != "Sesi login Google sudah habis. Mulai lagi." {
+		t.Fatalf("sesi tak dikenal: %d %v", code, out)
+	}
+	if _, err := exec.LookPath("rclone"); err != nil {
+		t.Skip("rclone tidak terpasang")
+	}
+	code, out = call(t, srv, "POST", "/v1/gdrive/auth/start", "token-uji", map[string]any{"clientId": "", "clientSecret": ""})
+	if code == 503 && strings.Contains(out["error"].(string), "53682") {
+		t.Skip("port 53682 sedang dipakai")
+	}
+	if code != 200 || !strings.HasPrefix(out["authUrl"].(string), "https://accounts.google.com/") || out["sessionId"] == "" {
+		t.Fatalf("start: %d %v", code, out)
+	}
+	if _, err := time.Parse(time.RFC3339, out["expiresAt"].(string)); err != nil {
+		t.Fatalf("expiresAt: %v", out["expiresAt"])
+	}
+	code, out2 := call(t, srv, "POST", "/v1/gdrive/auth/finish", "token-uji", map[string]any{"sessionId": out["sessionId"], "redirectUrl": "http://127.0.0.1:53682/?error=access_denied"})
+	if code != 400 || out2["code"] != "gdrive_auth_failed" {
+		t.Fatalf("ditolak: %d %v", code, out2)
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"backupbro/engine/internal/gdrive"
 	"backupbro/engine/internal/hostinfo"
 	"backupbro/engine/internal/logbuf"
 	"backupbro/engine/internal/model"
@@ -71,6 +72,7 @@ type Engine struct {
 	loc      *time.Location
 
 	points pointsCache
+	gauth  *gdrive.Authorizer
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -116,6 +118,7 @@ func New(cfg Config) (*Engine, error) {
 		queue:  runner.NewQueue(),
 		sched:  sched.New(),
 		osName: hostinfo.OS(cfg.HostRoot),
+		gauth:  &gdrive.Authorizer{Bin: cfg.RcloneBin},
 		ctx:    ctx,
 		cancel: cancel,
 	}
@@ -168,6 +171,7 @@ func (e *Engine) Start() {
 // Close stops background work and closes the database.
 func (e *Engine) Close() error {
 	e.sched.Stop()
+	e.gauth.Close()
 	e.cancel()
 	e.wg.Wait()
 	return e.store.Close()

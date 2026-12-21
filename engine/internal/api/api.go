@@ -69,6 +69,20 @@ func New(e *engine.Engine, token string) http.Handler {
 		}
 		return e.CloudflareSetup(r.Context(), in)
 	})
+	h("POST /v1/gdrive/auth/start", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var in engine.GDriveStartInput
+		if err := decodeOptional(r, &in); err != nil {
+			return nil, err
+		}
+		return e.GDriveAuthStart(r.Context(), in)
+	})
+	h("POST /v1/gdrive/auth/finish", func(w http.ResponseWriter, r *http.Request) (any, error) {
+		var in engine.GDriveFinishInput
+		if err := decode(r, &in); err != nil {
+			return nil, err
+		}
+		return e.GDriveAuthFinish(r.Context(), in)
+	})
 	h("POST /v1/destinations", func(w http.ResponseWriter, r *http.Request) (any, error) {
 		var in engine.DestinationInput
 		if err := decode(r, &in); err != nil {

@@ -16,7 +16,7 @@ BackupBro adalah satu container Docker berisi dua proses kecil:
                          │  /data/master.key            │  notifikasi, Recovery Kit
                          └──────────────┬───────────────┘
                                         │ exec
-              restic · rclone (FTP) · ssh · mysqldump · pg_dump · mongodump · sqlite3
+     restic · rclone (FTP, Google Drive) · ssh · mysqldump · pg_dump · mongodump · sqlite3
 ```
 
 ## Kenapa dibagi begini
@@ -36,7 +36,7 @@ BackupBro adalah satu container Docker berisi dua proses kecil:
 
 | Konsep | Arti |
 |---|---|
-| **Tujuan** (destination) | Satu repository restic: S3, SFTP/SSH, FTP (lewat rclone), rest-server, atau folder lokal. Punya password repository sendiri. |
+| **Tujuan** (destination) | Satu repository restic: S3, SFTP/SSH, FTP dan Google Drive (lewat rclone), rest-server, atau folder lokal. Punya password repository sendiri. |
 | **Jadwal** (job) | Apa yang dibackup (folder host, folder server lain lewat SSH, database), kapan (cron), disimpan berapa lama, ke tujuan utama + tujuan salinan. |
 | **Run** | Satu eksekusi job. Menghasilkan satu atau lebih snapshot restic yang semuanya diberi tag `bb-run:<runId>`. |
 | **Titik pemulihan** | Satu run yang berhasil, dilihat dari daftar snapshot di repository (dikelompokkan per tag `bb-run`). |
@@ -84,6 +84,12 @@ Key tanpa izin hapus (S3 Object Lock, atau bucket lock R2) membuat restic tidak 
 - Backup tetap berhasil; log berisi peringatan `Remove(<lock/…>) failed`. Ini wajar.
 - Engine tidak pernah menjalankan `forget`/`prune` di tujuan seperti ini. Pembersihan titik lama dilakukan dari luar VM (lifecycle rule di provider, atau mesin lain dengan key yang boleh menghapus).
 - `restic check` dijalankan dengan `--no-lock`, karena lock eksklusif tidak akan pernah didapat. Aman karena antrean engine membuat semua operasi berjalan berurutan dan tidak ada prune dari VM ini.
+
+### Google Drive
+
+restic mencapai Google Drive lewat backend rclone, sama seperti FTP: remote rclone hanya didefinisikan di environment (`RCLONE_CONFIG_<ALIAS>_*`, dari `internal/gdrive.RcloneValues`) dengan scope `drive.file`, jadi rclone hanya melihat file yang dibuatnya sendiri, dan `use_trash=false` supaya `prune` benar-benar mengosongkan ruang. Saat access token kedaluwarsa rclone menulis token baru ke file config; `RCLONE_CONFIG` diarahkan ke file sementara per repository di `/data/tmp` yang dihapus setelah selesai, sehingga token tidak tertinggal di `$HOME`. Refresh token tidak berubah, jadi token yang tersimpan terenkripsi tetap berlaku.
+
+Token didapat lewat `rclone authorize drive` di server. Karena panel bisa dibuka dari jauh, alamat redirect `http://127.0.0.1:53682/…` dari Google ditempel pengguna ke panel, lalu engine meneruskannya ke rclone di server (`/v1/gdrive/auth/*`). Token Drive selalu bisa menghapus file, jadi Google Drive dihitung offsite tetapi tidak pernah immutable. Pakai sebagai salinan tambahan.
 
 ## Keamanan
 

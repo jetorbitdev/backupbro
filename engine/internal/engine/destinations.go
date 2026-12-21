@@ -4,10 +4,12 @@ import (
 	"context"
 	"log/slog"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"backupbro/engine/internal/check"
+	"backupbro/engine/internal/gdrive"
 	"backupbro/engine/internal/ids"
 	"backupbro/engine/internal/kit"
 	"backupbro/engine/internal/model"
@@ -103,7 +105,7 @@ func (e *Engine) Destination(id string) (DestinationView, error) {
 
 func normalizeDest(typ string, c *model.DestConfig) error {
 	trim := func(s *string) { *s = strings.TrimSpace(*s) }
-	for _, s := range []*string{&c.Endpoint, &c.Bucket, &c.Prefix, &c.Region, &c.Provider, &c.Host, &c.User, &c.Path, &c.URL} {
+	for _, s := range []*string{&c.Endpoint, &c.Bucket, &c.Prefix, &c.Region, &c.Provider, &c.Host, &c.User, &c.Path, &c.URL, &c.RootFolderID, &c.TeamDrive, &c.ClientID} {
 		trim(s)
 	}
 	switch typ {
@@ -151,6 +153,11 @@ func normalizeDest(typ string, c *model.DestConfig) error {
 			return badRequest("Path folder lokal harus absolut, misalnya /data/local-repo")
 		}
 		c.Path = path.Clean(c.Path)
+	case model.DestGDrive:
+		c.Path = strings.Trim(c.Path, "/")
+		if c.Path == "" {
+			c.Path = gdrive.DefaultPath
+		}
 	default:
 		return badRequest("Jenis tujuan tidak dikenal: %s", typ)
 	}
@@ -171,12 +178,18 @@ func validateSecrets(typ string, s model.Secrets) error {
 		if s["password"] == "" {
 			return badRequest("Password FTP wajib diisi")
 		}
+	case model.DestGDrive:
+		if err := gdrive.ValidToken(s["token"]); err != nil {
+			return errf(400, "invalid_request", "%v", err)
+		}
 	}
 	return nil
 }
 
 func (e *Engine) runCheck(ctx context.Context, typ string, cfg model.DestConfig, sec model.Secrets) model.CheckResult {
-	return check.Run(ctx, typ, cfg, sec, check.Options{DataDir: e.cfg.DataDir})
+	return check.Run(ctx, typ, cfg, sec, check.Options{
+		DataDir: e.cfg.DataDir, TmpDir: filepath.Join(e.cfg.DataDir, "tmp"), RcloneBin: e.cfg.RcloneBin,
+	})
 }
 
 // TestDestination is POST /v1/destinations/test.

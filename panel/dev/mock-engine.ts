@@ -333,7 +333,7 @@ function sourcesLabel(j: Job): string {
 
 function storageLabel(d: StoredDest): string {
   const lock = d.check?.objectLock;
-  const base = d.type === "s3" ? ({ b2: "Backblaze B2", wasabi: "Wasabi", aws: "AWS S3", r2: "Cloudflare R2", minio: "MinIO" } as Record<string, string>)[String(d.config.provider)] ?? "S3" : { sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal" }[d.type] ?? d.type;
+  const base = d.type === "s3" ? ({ b2: "Backblaze B2", wasabi: "Wasabi", aws: "AWS S3", r2: "Cloudflare R2", minio: "MinIO" } as Record<string, string>)[String(d.config.provider)] ?? "S3" : ({ sftp: "SFTP", ftp: "FTP", rest: "rest-server", local: "Folder lokal", gdrive: "Google Drive" } as Record<string, string>)[d.type] ?? d.type;
   return lock?.enabled ? `${base} · Object Lock ${lock.days} hari` : d.check?.appendOnly ? `${base} · append-only` : base;
 }
 
@@ -616,6 +616,18 @@ function testDestination(type: string, config: Record<string, unknown>, secrets:
     const ao = String(config.url ?? "").includes("append") || String(config.url ?? "").includes("backup");
     return { ...base, canDelete: !ao, appendOnly: ao, immutable: ao, messages: ao ? ["rest-server berjalan dengan --append-only."] : [] };
   }
+  if (type === "gdrive") {
+    let tok: { refresh_token?: string } = {};
+    try {
+      tok = JSON.parse(secrets.token ?? "{}");
+    } catch {}
+    if (secrets.token && !tok.refresh_token) return { ...base, ok: false, canWrite: false, canRead: false, canDelete: false, error: "Token Google Drive ditolak atau sudah dicabut. Hubungkan ulang akun Google." };
+    return {
+      ...base,
+      repoInitialized: String(config.path ?? "").includes("existing"),
+      messages: ["Sisa ruang Google Drive: 11,2 GB dari 15 GB.", "Token Google Drive selalu bisa menghapus file. Google Drive tidak tahan ransomware; pakai sebagai salinan tambahan, bukan satu-satunya tujuan."],
+    };
+  }
   return { ...base, messages: ["Storage ini bisa dihapus dari VM ini."] };
 }
 
@@ -629,6 +641,8 @@ function repoString(type: string, c: Record<string, unknown>): string {
       return `rclone:ftp:${c.host}${c.path}`;
     case "rest":
       return `rest:${c.url}`;
+    case "gdrive":
+      return `gdrive:${c.path}`;
     default:
       return String(c.path ?? "");
   }
@@ -736,6 +750,28 @@ route("POST", "/v1/cloudflare/r2/setup", async (req) => {
     ready: true,
     messages: [b.create ? `Bucket ${b.bucket} dibuat.` : `Bucket ${b.bucket} dipakai.`, b.lockDays > 0 ? `Bucket lock ${b.lockDays} hari dipasang untuk data backup.` : "Bucket lock tidak dipasang."],
   });
+});
+// Google Drive login: any pasted address with code= works, except code=salah.
+const gdriveSessions = new Map<string, string>();
+route("POST", "/v1/gdrive/auth/start", async () => {
+  await Bun.sleep(500);
+  const id = hex(8);
+  const state = hex(8);
+  gdriveSessions.set(id, state);
+  return json({
+    sessionId: id,
+    authUrl: `https://accounts.google.com/o/oauth2/auth?access_type=offline&client_id=mock.apps.googleusercontent.com&redirect_uri=http%3A%2F%2F127.0.0.1%3A53682%2F&response_type=code&scope=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fdrive.file&state=${state}`,
+    expiresAt: iso(now() + 10 * 60_000),
+  });
+});
+route("POST", "/v1/gdrive/auth/finish", async (req) => {
+  const b = await body<{ sessionId: string; redirectUrl: string }>(req);
+  await Bun.sleep(700);
+  if (!gdriveSessions.has(b.sessionId)) return err(410, "gdrive_session_expired", "Sesi login Google sudah habis. Mulai lagi.");
+  const m = /(?:^|[?&])code=([^&]+)/.exec(b.redirectUrl ?? "") ?? (/^[\w\/.-]+$/.test(b.redirectUrl ?? "") ? [b.redirectUrl, b.redirectUrl] : null);
+  if (!m || m[1] === "salah") return err(400, "gdrive_auth_failed", "Google menolak kode login (invalid_grant). Ulangi Login dengan Google.");
+  gdriveSessions.delete(b.sessionId);
+  return json({ token: JSON.stringify({ access_token: "ya29.mock", token_type: "Bearer", refresh_token: "1//mock-refresh", expiry: iso(now() + 3600_000) }) });
 });
 route("POST", "/v1/destinations", async (req) => {
   const b = await body<{ name: string; type: Destination["type"]; config: Record<string, unknown>; secrets: Record<string, string> }>(req);

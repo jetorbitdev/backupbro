@@ -88,6 +88,8 @@ func StorageName(typ string, cfg model.DestConfig) string {
 		return "rest-server"
 	case model.DestLocal:
 		return "Folder lokal"
+	case model.DestGDrive:
+		return "Google Drive"
 	}
 	return typ
 }
@@ -300,6 +302,12 @@ func FromAddress(addr string) (string, model.DestConfig, error) {
 		u.User = nil
 		cfg.URL = u.String()
 		return model.DestRest, cfg, nil
+	case strings.HasPrefix(addr, "gdrive:"):
+		cfg.Path = strings.Trim(strings.TrimPrefix(addr, "gdrive:"), "/")
+		if cfg.Path == "" {
+			cfg.Path = "backupbro"
+		}
+		return model.DestGDrive, cfg, nil
 	case strings.HasPrefix(addr, "rclone:"):
 		return "", cfg, errors.New("alamat rclone tidak menyimpan host server. Gunakan Recovery Kit lengkap (dengan blok BEGIN BACKUPBRO KIT)")
 	case strings.HasPrefix(addr, "/"):
@@ -340,6 +348,10 @@ func NeedsSecrets(k Kit) []string {
 	case model.DestRest:
 		if k.Config.User != "" && !has("password") {
 			need = append(need, "password")
+		}
+	case model.DestGDrive:
+		if !has("token") {
+			need = append(need, "token")
 		}
 	}
 	return need
