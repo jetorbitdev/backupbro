@@ -470,6 +470,8 @@ dialog h2 { font-size: 16px; }
   .sidebar-foot { margin-top: 0; }
   .appbar { position: static; padding: 12px 16px; }
   .appbar-actions { margin-left: 0; width: 100%; }
+  /* empty status lines would leave a gap before the first button */
+  .appbar .status-line { order: 9; }
   .appbar-actions .select { min-width: 0; flex: 1; }
   .container { padding: 16px 16px 40px; }
   .topbar { padding: 12px 16px; }
