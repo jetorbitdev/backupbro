@@ -304,8 +304,9 @@ export const DestNewPage: FC<{ ctx: PageCtx; data: unknown }> = ({ ctx, data }) 
 
 /** /tujuan/:id/ubah: change credentials or connection data. */
 export const DestEditPage: FC<{ ctx: PageCtx; data: { mode: "edit"; destination: { id: string; name: string } } }> = ({ ctx, data }) => (
-  <AppLayout title={`Ubah ${data.destination.name}`} ctx={ctx} active="tujuan" script="destedit" data={data}>
-    <PageHead title={`Ubah ${data.destination.name}`} sub="Ganti kredensial atau data koneksi. Rahasia yang dikosongkan tetap memakai nilai lama." />
+  <AppLayout title={`Ubah ${data.destination.name}`} ctx={ctx} active="tujuan" script="destedit" data={data} head={
+<PageHead title={`Ubah ${data.destination.name}`} sub="Ganti kredensial atau data koneksi. Rahasia yang dikosongkan tetap memakai nilai lama." />
+}>
     <DestConnect standaloneEdit />
     <div class="footer-nav">
       <a href="/tujuan" class="btn">

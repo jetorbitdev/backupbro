@@ -6,8 +6,8 @@ import { AppLayout, Icon, PageHead, Steps, TopLayout, type PageCtx } from "./ui"
 export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> = ({ ctx, jobs, selected }) => {
   const folder = `/root/${restoreFolderName(ctx.now, ctx.tz)}`;
   return (
-    <AppLayout title="Titik pemulihan" ctx={ctx} active="pulihkan" script="pulihkan" data={{ jobs: jobs.map((j) => ({ id: j.id, name: j.name, destinationId: j.destinationId })), selected, folder }}>
-      <PageHead title="Titik pemulihan" sub="Pilih waktu, lalu pilih file, folder, atau database yang ingin dikembalikan." end>
+    <AppLayout title="Titik pemulihan" ctx={ctx} active="pulihkan" script="pulihkan" data={{ jobs: jobs.map((j) => ({ id: j.id, name: j.name, destinationId: j.destinationId })), selected, folder }} head={
+<PageHead title="Titik pemulihan" sub="Pilih waktu, lalu pilih file, folder, atau database yang ingin dikembalikan.">
         <div class="field col-1">
           <label for="job">Jadwal backup</label>
           <select class="select" id="job" disabled={jobs.length === 0}>
@@ -20,6 +20,7 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
           </select>
         </div>
       </PageHead>
+}>
 
       {jobs.length === 0 ? (
         <section class="card">
@@ -59,10 +60,10 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
             </button>
           </section>
 
-          <section aria-labelledby="isi" class="card card-sm col-half stack" id="point-panel">
-            <div>
-              <h2 id="isi">Isi titik pemulihan</h2>
-              <div class="small muted mt-4" id="point-sub">
+          <section aria-labelledby="isi-titik" class="card card-sm col-half stack" id="point-panel">
+            <div class="card-head">
+              <h2 id="isi-titik">Isi titik pemulihan</h2>
+              <div class="xs muted" id="point-sub">
                 Pilih waktu backup di sebelah kiri.
               </div>
             </div>

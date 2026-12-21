@@ -31,8 +31,8 @@ export const BerandaPage: FC<{ ctx: PageCtx; ov: Overview; runs: Run[] }> = ({ c
   const enabledJobs = ov.jobs.filter((j) => j.enabled);
 
   return (
-    <AppLayout title="Beranda" ctx={ctx} active="beranda" script="beranda" data={{ active: [...active.values()].map((r) => r.id), jobs: enabledJobs.map((j) => j.id) }}>
-      <PageHead title="Beranda" sub={[ov.host.hostname, ov.host.os].filter(Boolean).join(" · ")}>
+    <AppLayout title="Beranda" ctx={ctx} active="beranda" script="beranda" data={{ active: [...active.values()].map((r) => r.id), jobs: enabledJobs.map((j) => j.id) }} head={
+<PageHead title="Beranda" sub={[ov.host.hostname, ov.host.os].filter(Boolean).join(" · ")}>
         <div class="row-tight">
           <span class="status-line" id="run-status" role="status" aria-live="polite"></span>
           <button type="button" class="btn btn-primary" id="run-all" disabled={enabledJobs.length === 0}>
@@ -40,6 +40,7 @@ export const BerandaPage: FC<{ ctx: PageCtx; ov: Overview; runs: Run[] }> = ({ c
           </button>
         </div>
       </PageHead>
+}>
 
       {ov.recoveryKit.due ? (
         <Banner

@@ -4,16 +4,16 @@ import type { FC } from "hono/jsx";
 import type { Session } from "../auth";
 import type { Destination, Health, Notifications, Run, Settings, Task } from "../types";
 import { fmtAgo, fmtBytes, fmtDateTime, fmtDateTimeInline, fmtDuration } from "../format";
-import { AppLayout, Csrf, Icon, PageHead, Pill, StatusPill, type PageCtx } from "./ui";
+import { AppLayout, Csrf, DotStatus, Icon, PageHead, Pill, StatusPill, type PageCtx } from "./ui";
 
 // ---------------- Notifikasi ----------------
 
-const ModeSelect: FC<{ id: string; value: string }> = ({ id, value }) => (
-  <div class="field mode-field">
-    <label for={id} class="hint">
-      Kirim
+const ModeSelect: FC<{ id: string; label: string; value: string }> = ({ id, label, value }) => (
+  <>
+    <label for={id} class="sr-only">
+      {label}
     </label>
-    <select class="select" id={id}>
+    <select class="select channel-mode" id={id}>
       <option value="all" selected={value === "all"}>
         Setiap backup
       </option>
@@ -21,31 +21,28 @@ const ModeSelect: FC<{ id: string; value: string }> = ({ id, value }) => (
         Hanya saat gagal
       </option>
     </select>
-  </div>
+  </>
 );
 
 const Channel: FC<{ ch: string; title: string; desc: string; enabled: boolean; configured: boolean; mode: string; children?: unknown }> = (p) => (
-  <div class="stack-md channel" data-channel={p.ch}>
-    <div class="row-between">
-      <div class="col-1">
-        <div class="row-tight">
-          <span class="choice-title">{p.title}</span>
-          {p.enabled ? <Pill tone="ok">Aktif</Pill> : p.configured ? <Pill tone="muted">Nonaktif</Pill> : <Pill tone="muted">Belum terhubung</Pill>}
-        </div>
-        <div class="small muted mt-4">{p.desc}</div>
+  <div class="card-row channel" data-channel={p.ch}>
+    <div class="channel-info">
+      <div class="row-tight">
+        <span class="strong">{p.title}</span>
+        {p.enabled ? <DotStatus tone="ok">Aktif</DotStatus> : p.configured ? <DotStatus tone="muted">Nonaktif</DotStatus> : <span class="xs muted">Belum terhubung</span>}
       </div>
-      <div class="row-tight align-end">
-        <ModeSelect id={`n-${p.ch}-mode`} value={p.mode} />
-        <button type="button" class="btn" aria-expanded="false" aria-controls={`n-${p.ch}-form`} data-toggle>
-          {p.configured ? "Ubah" : "Hubungkan"}
-        </button>
-      </div>
+      <div class="xs muted">{p.desc}</div>
     </div>
-    <div class="subform" id={`n-${p.ch}-form`} hidden>
+    {p.configured ? <ModeSelect id={`n-${p.ch}-mode`} label={`Kapan mengirim lewat ${p.title}`} value={p.mode} /> : null}
+    <button type="button" class={`btn btn-sm${p.configured ? "" : " channel-connect"}`} aria-expanded="false" aria-controls={`n-${p.ch}-form`} data-toggle>
+      {p.configured ? "Ubah" : "Hubungkan"}
+    </button>
+    <div class="subform channel-form" id={`n-${p.ch}-form`} hidden>
       <label class="check center">
         <input type="checkbox" id={`n-${p.ch}-enabled`} checked={p.enabled || !p.configured} />
         <span>Aktifkan {p.title}</span>
       </label>
+      {p.configured ? null : <ModeSelect id={`n-${p.ch}-mode`} label={`Kapan mengirim lewat ${p.title}`} value={p.mode} />}
       {p.children as never}
     </div>
   </div>
@@ -68,119 +65,122 @@ const TextInput: FC<{ id: string; label: string; value: string | number; type?: 
 export const NotifikasiPage: FC<{ ctx: PageCtx; n: Notifications }> = ({ ctx, n }) => {
   const graceOptions = [...new Set([8, 26, 50, n.healthchecks.graceHours || 26])].sort((a, b) => a - b);
   return (
-    <AppLayout title="Notifikasi" ctx={ctx} active="notifikasi" script="notifikasi" data={n}>
-      <PageHead title="Notifikasi" sub="Kabar tiap backup, dan alert kalau backup berhenti masuk.">
-        <div class="row-tight">
+    <AppLayout
+      title="Notifikasi"
+      ctx={ctx}
+      active="notifikasi"
+      script="notifikasi"
+      data={n}
+      head={
+        <PageHead title="Notifikasi" sub="Kabar tiap backup, dan alert kalau backup berhenti masuk">
           <span class="status-line" id="test-status" role="status" aria-live="polite"></span>
+          <span class="status-line" id="save-status" role="status" aria-live="polite"></span>
           <button type="button" class="btn" id="test-notify">
             Kirim notifikasi uji
           </button>
-        </div>
-      </PageHead>
-
-      <section aria-labelledby="kanal" class="card stack">
-        <h2 id="kanal">Kanal</h2>
-        <Channel ch="telegram" title="Telegram" desc={n.telegram.chatId ? `Terhubung ke chat ${n.telegram.chatId}` : "Pesan dari bot Telegram milik Anda"} enabled={n.telegram.enabled} configured={n.telegram.secretsSet.includes("botToken")} mode={n.telegram.mode}>
-          <p class="small muted">Buat bot lewat @BotFather, kirim satu pesan ke bot itu, lalu isi token dan chat ID Anda.</p>
-          <div class="grid-2">
-            <SecretInput id="n-telegram-token" label="Token bot" set={n.telegram.secretsSet.includes("botToken")} mono />
-            <TextInput id="n-telegram-chat" label="Chat ID" value={n.telegram.chatId} mono />
+          <button type="button" class="btn btn-primary" id="save-notify">
+            Simpan perubahan
+          </button>
+        </PageHead>
+      }
+    >
+      <div class="split">
+        <section aria-labelledby="kanal" class="card flush notif-channels">
+          <div class="card-head">
+            <h2 id="kanal">Kanal</h2>
           </div>
-        </Channel>
-        <hr class="hr" />
-        <Channel ch="email" title="Email" desc={n.email.smtpHost ? `SMTP ${n.email.smtpHost} · ke ${n.email.to}` : "Lewat server SMTP Anda, misalnya Gmail"} enabled={n.email.enabled} configured={!!n.email.smtpHost} mode={n.email.mode}>
-          <div class="grid-2">
-            <TextInput id="n-email-host" label="Server SMTP" value={n.email.smtpHost} mono placeholder="smtp.gmail.com" />
-            <TextInput id="n-email-port" label="Port" value={n.email.smtpPort || 587} type="number" />
+          <Channel ch="telegram" title="Telegram" desc={n.telegram.chatId ? `Chat ${n.telegram.chatId}` : "Pesan dari bot Telegram milik Anda"} enabled={n.telegram.enabled} configured={n.telegram.secretsSet.includes("botToken")} mode={n.telegram.mode}>
+            <p class="xs muted">Buat bot lewat @BotFather, kirim satu pesan ke bot itu, lalu isi token dan chat ID Anda.</p>
+            <div class="grid-2">
+              <SecretInput id="n-telegram-token" label="Token bot" set={n.telegram.secretsSet.includes("botToken")} mono />
+              <TextInput id="n-telegram-chat" label="Chat ID" value={n.telegram.chatId} mono />
+            </div>
+          </Channel>
+          <Channel ch="email" title="Email" desc={n.email.smtpHost ? `SMTP ${n.email.smtpHost} · ke ${n.email.to}` : "Lewat server SMTP Anda, misalnya Gmail"} enabled={n.email.enabled} configured={!!n.email.smtpHost} mode={n.email.mode}>
+            <div class="grid-2">
+              <TextInput id="n-email-host" label="Server SMTP" value={n.email.smtpHost} mono placeholder="smtp.gmail.com" />
+              <TextInput id="n-email-port" label="Port" value={n.email.smtpPort || 587} type="number" />
+              <div class="field">
+                <label for="n-email-tls">Enkripsi</label>
+                <select class="select" id="n-email-tls">
+                  <option value="starttls" selected={n.email.tls === "starttls" || !n.email.tls}>
+                    STARTTLS (587)
+                  </option>
+                  <option value="tls" selected={n.email.tls === "tls"}>
+                    TLS (465)
+                  </option>
+                  <option value="none" selected={n.email.tls === "none"}>
+                    Tanpa enkripsi
+                  </option>
+                </select>
+              </div>
+              <TextInput id="n-email-user" label="User SMTP" value={n.email.smtpUser} />
+              <SecretInput id="n-email-pass" label="Password SMTP" set={n.email.secretsSet.includes("smtpPassword")} />
+              <TextInput id="n-email-from" label="Dari" value={n.email.from} type="email" />
+              <TextInput id="n-email-to" label="Kirim ke" value={n.email.to} type="email" />
+            </div>
+          </Channel>
+          <Channel ch="discord" title="Discord" desc="Kirim ke channel lewat webhook Discord" enabled={n.discord.enabled} configured={n.discord.secretsSet.includes("webhookUrl")} mode={n.discord.mode}>
+            <SecretInput id="n-discord-url" label="URL webhook Discord" set={n.discord.secretsSet.includes("webhookUrl")} mono />
+          </Channel>
+          <Channel ch="webhook" title="Webhook" desc="POST JSON ke URL Anda" enabled={n.webhook.enabled} configured={!!n.webhook.url} mode={n.webhook.mode}>
+            <div class="grid-2">
+              <TextInput id="n-webhook-url" label="URL" value={n.webhook.url} type="url" mono placeholder="https://example.com/hook" />
+              <SecretInput id="n-webhook-secret" label="Secret untuk tanda tangan HMAC (opsional)" set={n.webhook.secretsSet.includes("secret")} mono />
+            </div>
+            <p class="hint">Setiap request membawa header X-BackupBro-Signature (HMAC-SHA256 dari body).</p>
+          </Channel>
+          <fieldset class="card-foot fieldset">
+            <legend class="inline-legend">Juga kabari saat</legend>
+            <label class="check center">
+              <input type="checkbox" id="n-ev-storage" checked={n.events.storageLow} />
+              Storage hampir penuh
+            </label>
+            <label class="check center">
+              <input type="checkbox" id="n-ev-restore" checked={n.events.restoreTest} />
+              Hasil uji restore bulanan
+            </label>
+          </fieldset>
+        </section>
+
+        <section aria-labelledby="dms" class="card flush notif-dms">
+          <div class="card-head">
+            <h2 id="dms">Dead man's switch</h2>
+            {n.healthchecks.enabled ? <DotStatus tone="ok">Aktif</DotStatus> : <DotStatus tone="muted">Nonaktif</DotStatus>}
+          </div>
+          <div class="card-body">
+            <p class="xs muted">Setiap backup yang berhasil mengirim ping ke layanan pemantau di luar VM. Kalau ping berhenti, layanan itu yang mengirim alert, termasuk saat VM mati atau diambil alih.</p>
+            <label class="check center">
+              <input type="checkbox" id="hc-enabled" checked={n.healthchecks.enabled} />
+              <span>Kirim ping setelah backup berhasil</span>
+            </label>
             <div class="field">
-              <label for="n-email-tls">Enkripsi</label>
-              <select class="select" id="n-email-tls">
-                <option value="starttls" selected={n.email.tls === "starttls" || !n.email.tls}>
-                  STARTTLS (587)
-                </option>
-                <option value="tls" selected={n.email.tls === "tls"}>
-                  TLS (465)
-                </option>
-                <option value="none" selected={n.email.tls === "none"}>
-                  Tanpa enkripsi
-                </option>
+              <label for="hc-url">URL ping healthchecks.io</label>
+              <input class="input mono" id="hc-url" type="url" value={n.healthchecks.url} aria-describedby="hc-url-h" spellcheck={false} placeholder="https://hc-ping.com/…" />
+              <div class="hint" id="hc-url-h">
+                Bisa juga instance healthchecks yang Anda pasang sendiri.
+              </div>
+            </div>
+            <div class="field">
+              <label for="hc-grace">Alert kalau tidak ada ping selama</label>
+              <select class="select" id="hc-grace" aria-describedby="hc-grace-h">
+                {graceOptions.map((g) => (
+                  <option value={String(g)} selected={g === (n.healthchecks.graceHours || 26)}>
+                    {g} jam
+                  </option>
+                ))}
               </select>
-            </div>
-            <TextInput id="n-email-user" label="User SMTP" value={n.email.smtpUser} />
-            <SecretInput id="n-email-pass" label="Password SMTP" set={n.email.secretsSet.includes("smtpPassword")} />
-            <TextInput id="n-email-from" label="Dari" value={n.email.from} type="email" />
-            <TextInput id="n-email-to" label="Kirim ke" value={n.email.to} type="email" />
-          </div>
-        </Channel>
-        <hr class="hr" />
-        <Channel ch="discord" title="Discord" desc="Kirim ke channel lewat webhook Discord" enabled={n.discord.enabled} configured={n.discord.secretsSet.includes("webhookUrl")} mode={n.discord.mode}>
-          <SecretInput id="n-discord-url" label="URL webhook Discord" set={n.discord.secretsSet.includes("webhookUrl")} mono />
-        </Channel>
-        <hr class="hr" />
-        <Channel ch="webhook" title="Webhook" desc="POST JSON ke URL Anda" enabled={n.webhook.enabled} configured={!!n.webhook.url} mode={n.webhook.mode}>
-          <div class="grid-2">
-            <TextInput id="n-webhook-url" label="URL" value={n.webhook.url} type="url" mono placeholder="https://example.com/hook" />
-            <SecretInput id="n-webhook-secret" label="Secret untuk tanda tangan HMAC (opsional)" set={n.webhook.secretsSet.includes("secret")} mono />
-          </div>
-          <p class="hint">Setiap request membawa header X-BackupBro-Signature (HMAC-SHA256 dari body).</p>
-        </Channel>
-        <fieldset class="mt-8">
-          <legend>Juga kabari saat</legend>
-          <label class="check center">
-            <input type="checkbox" id="n-ev-storage" checked={n.events.storageLow} />
-            Storage hampir penuh
-          </label>
-          <label class="check center">
-            <input type="checkbox" id="n-ev-restore" checked={n.events.restoreTest} />
-            Hasil uji restore bulanan
-          </label>
-        </fieldset>
-      </section>
-
-      <section aria-labelledby="dms" class="card stack">
-        <div class="row-between">
-          <h2 id="dms">Dead man's switch</h2>
-          {n.healthchecks.enabled ? <Pill tone="ok">Aktif</Pill> : <Pill tone="muted">Nonaktif</Pill>}
-        </div>
-        <p class="small muted">Setiap backup yang berhasil mengirim ping ke layanan pemantau di luar VM. Kalau ping berhenti melewati batas waktu, layanan itu yang mengirim alert ke Anda, termasuk saat VM ini mati atau diambil alih.</p>
-        <label class="check center">
-          <input type="checkbox" id="hc-enabled" checked={n.healthchecks.enabled} />
-          <span>Kirim ping setelah backup berhasil</span>
-        </label>
-        <div class="grid-2">
-          <div class="field">
-            <label for="hc-url">URL ping healthchecks.io</label>
-            <input class="input mono" id="hc-url" type="url" value={n.healthchecks.url} aria-describedby="hc-url-h" spellcheck={false} placeholder="https://hc-ping.com/…" />
-            <div class="hint" id="hc-url-h">
-              Bisa juga instance healthchecks yang Anda pasang sendiri.
+              <div class="hint" id="hc-grace-h">
+                Samakan dengan dashboard healthchecks. Jadwal harian (24 jam) + 2 jam toleransi = 26 jam.
+              </div>
             </div>
           </div>
-          <div class="field">
-            <label for="hc-grace">Kirim alert kalau tidak ada ping selama</label>
-            <select class="select" id="hc-grace" aria-describedby="hc-grace-h">
-              {graceOptions.map((g) => (
-                <option value={String(g)} selected={g === (n.healthchecks.graceHours || 26)}>
-                  {g} jam
-                </option>
-              ))}
-            </select>
-            <div class="hint" id="hc-grace-h">
-              Atur juga angka yang sama di dashboard healthchecks. Untuk jadwal harian, 26 jam memberi 2 jam toleransi.
-            </div>
+          <div class="card-foot">
+            {n.healthchecks.lastPingAt
+              ? `Ping terakhir ${n.healthchecks.lastPingOk === false ? "gagal dikirim" : "diterima"} ${fmtDateTimeInline(n.healthchecks.lastPingAt, ctx.tz, ctx.now)}.`
+              : "Belum ada ping yang terkirim."}
           </div>
-        </div>
-        <div class="note">
-          {n.healthchecks.lastPingAt
-            ? `Ping terakhir ${n.healthchecks.lastPingOk === false ? "gagal dikirim" : "diterima"} ${fmtDateTimeInline(n.healthchecks.lastPingAt, ctx.tz, ctx.now)}.`
-            : "Belum ada ping yang terkirim."}
-        </div>
-      </section>
-
-      <div class="row-tight">
-        <button type="button" class="btn btn-primary" id="save-notify">
-          Simpan perubahan
-        </button>
-        <span class="status-line" id="save-status" role="status" aria-live="polite"></span>
+        </section>
       </div>
     </AppLayout>
   );
@@ -211,8 +211,9 @@ export const KeamananPage: FC<{
   const acc = describeAccess(access);
   const listen = access.listen;
   return (
-    <AppLayout title="Keamanan" ctx={ctx} active="keamanan" script="keamanan">
-      <PageHead title="Keamanan" sub="Recovery Kit, password admin, dan siapa yang sedang login." />
+    <AppLayout title="Keamanan" ctx={ctx} active="keamanan" script="keamanan" head={
+<PageHead title="Keamanan" sub="Recovery Kit, password admin, dan siapa yang sedang login." />
+}>
       {flash.ok ? (
         <div class="form-ok" role="status">
           {flash.ok}
@@ -276,9 +277,9 @@ export const KeamananPage: FC<{
       </section>
 
       <div class="row">
-        <section aria-labelledby="pw" class="card col-half">
+        <section aria-labelledby="pw" class="card col-half stack-md">
+          <h2 id="pw">Ganti password admin</h2>
           <form method="post" action="/keamanan/password" class="stack-md">
-            <h2 id="pw">Ganti password admin</h2>
             <Csrf ctx={ctx} />
             {flash.err ? (
               <div class="form-error" role="alert">
@@ -403,8 +404,9 @@ const TZ_OPTIONS = ["Asia/Jakarta", "Asia/Makassar", "Asia/Jayapura", "Asia/Sing
 const TASK_KIND: Record<string, string> = { restore: "Pemulihan", verify: "Verifikasi data", "restore-test": "Uji restore", recover: "Pulihkan ke VM baru" };
 
 export const LanjutanPage: FC<{ ctx: PageCtx; settings: Settings; health: Health | null; runs: Run[]; tasks: Task[] }> = ({ ctx, settings, health, runs, tasks }) => (
-  <AppLayout title="Lanjutan" ctx={ctx} active="lanjutan" script="lanjutan">
-    <PageHead title="Lanjutan" sub="Pengaturan server, verifikasi berkala, riwayat, dan log." />
+  <AppLayout title="Lanjutan" ctx={ctx} active="lanjutan" script="lanjutan" head={
+<PageHead title="Lanjutan" sub="Pengaturan server, verifikasi berkala, riwayat, dan log." />
+}>
 
     <section aria-labelledby="set-h" class="card stack">
       <h2 id="set-h">Pengaturan</h2>
@@ -583,10 +585,11 @@ export const LanjutanPage: FC<{ ctx: PageCtx; settings: Settings; health: Health
 // ---------------- Riwayat / run log ----------------
 
 export const RunPage: FC<{ ctx: PageCtx; run: Run; destNames: Map<string, string> }> = ({ ctx, run, destNames }) => (
-  <AppLayout title={`Log ${run.jobName}`} ctx={ctx} active="lanjutan" script={run.status === "queued" || run.status === "running" ? "lanjutan" : "base"} data={{ runId: run.id, status: run.status }}>
-    <PageHead title={run.jobName} sub={`${run.trigger === "manual" ? "Backup manual" : "Backup terjadwal"} · ${fmtDateTime(run.startedAt, ctx.tz, ctx.now)}`}>
+  <AppLayout title={`Log ${run.jobName}`} ctx={ctx} active="lanjutan" script={run.status === "queued" || run.status === "running" ? "lanjutan" : "base"} data={{ runId: run.id, status: run.status }} head={
+<PageHead title={run.jobName} sub={`${run.trigger === "manual" ? "Backup manual" : "Backup terjadwal"} · ${fmtDateTime(run.startedAt, ctx.tz, ctx.now)}`}>
       <StatusPill status={run.status} />
     </PageHead>
+}>
     {run.error ? (
       <div class="banner banner-danger" role="alert">
         <div class="banner-text">{run.error}</div>

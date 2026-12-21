@@ -19,12 +19,13 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
   const lockedDays = destinations.map((d) => d.check?.objectLock?.days ?? 0).filter((n) => n > 0);
 
   return (
-    <AppLayout title="Jadwal backup" ctx={ctx} active="jadwal" script="jadwal" data={{ active: [...active.values()].map((r) => r.id) }}>
-      <PageHead title="Jadwal backup" sub={sub}>
+    <AppLayout title="Jadwal backup" ctx={ctx} active="jadwal" script="jadwal" data={{ active: [...active.values()].map((r) => r.id) }} head={
+<PageHead title="Jadwal backup" sub={sub}>
         <a href="#tambah" class="btn btn-primary">
           + Tambah jadwal
         </a>
       </PageHead>
+}>
 
       <section aria-labelledby="daftar-jadwal" class="card">
         <h2 id="daftar-jadwal">Jadwal aktif</h2>
@@ -157,10 +158,11 @@ export interface JobEditData {
 export const JobEditPage: FC<{ ctx: PageCtx; data: JobEditData }> = ({ ctx, data }) => {
   const title = data.job ? `Ubah ${data.job.name}` : `Jadwal baru${data.template ? ` · ${data.templates.find((t) => t.key === data.template)?.label ?? data.template}` : ""}`;
   return (
-    <AppLayout title={title} ctx={ctx} active="jadwal" script="jobedit" data={data}>
-      <PageHead title={title} sub={data.job ? "Perubahan berlaku mulai backup berikutnya." : "Isi apa yang dibackup, lalu jadwalnya."}>
+    <AppLayout title={title} ctx={ctx} active="jadwal" script="jobedit" data={data} head={
+<PageHead title={title} sub={data.job ? "Perubahan berlaku mulai backup berikutnya." : "Isi apa yang dibackup, lalu jadwalnya."}>
         {data.job && !data.job.enabled ? <Pill tone="muted">Nonaktif</Pill> : null}
       </PageHead>
+}>
       <JobSources withTemplates={false} />
       <JobSchedule withDestination withEnabled={!!data.job} />
       <div class="footer-nav">
