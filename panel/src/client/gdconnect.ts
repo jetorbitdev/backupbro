@@ -22,9 +22,9 @@ export function authorizeBlob(clientId = "", clientSecret = ""): string {
 }
 
 /** Wires the Google Drive login box. Returns setters used by the edit form. */
-export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on: boolean): void } {
+export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on: boolean): void; openOwnClient(): void } {
   const box = $("#gd-connect", root);
-  if (!box) return { markSaved: () => {} };
+  if (!box) return { markSaved: () => {}, openOwnClient: () => {} };
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) => $<T>(`#${id}`, box)!;
   const state = el("gd-state");
   const startBtn = el<HTMLButtonElement>("gd-start");
@@ -38,6 +38,8 @@ export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on
   const cmd = el("gd-cmd");
   let session = "";
   let saved = false;
+  // A token only refreshes with the client that issued it.
+  let loginClient: string | null = null;
 
   const setState = (text: string, tone: "ok" | "muted") => {
     state.textContent = text;
@@ -55,7 +57,15 @@ export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on
   };
   root.addEventListener("input", (e) => {
     const id = (e.target as HTMLElement).id;
-    if (id === "g-client-id" || id === "g-client-secret") refreshCmd();
+    if (id === "g-client-id" || id === "g-client-secret") {
+      refreshCmd();
+      if (loginClient !== null && hooks.client().clientId !== loginClient) {
+        token.value = "";
+        loginClient = null;
+        refreshState();
+        setStatus(startStatus, "Client berubah. Tekan Login dengan Google lagi.", "err");
+      }
+    }
     if (id === "gd-token") refreshState();
   });
   refreshCmd();
@@ -93,6 +103,7 @@ export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on
       try {
         const r = await api<{ token: string }>("POST", "/api/gdrive/auth/finish", { sessionId: session, redirectUrl: v });
         token.value = r.token;
+        loginClient = hooks.client().clientId;
         session = "";
         code.value = "";
         finishBox.hidden = true;
@@ -115,6 +126,10 @@ export function mountDrive(root: HTMLElement, hooks: DriveHooks): { markSaved(on
   code.addEventListener("paste", () => setTimeout(() => /[?&]code=/.test(code.value) && void finish(), 0));
 
   return {
+    openOwnClient() {
+      const d = $<HTMLDetailsElement>("#gd-own-client", box);
+      if (d) d.open = true;
+    },
     markSaved(on) {
       saved = on;
       refreshState();

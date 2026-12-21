@@ -100,6 +100,14 @@ export interface DestValue {
   secrets: Record<string, string>;
 }
 
+/** Accepts a Drive address (…/folders/ID, ?id=ID) or a bare ID. "" stays "", anything else is null. */
+export function driveId(v: string): string | null {
+  if (!v) return "";
+  const m = /\/folders\/([A-Za-z0-9_-]+)/.exec(v) ?? /[?&]id=([A-Za-z0-9_-]+)/.exec(v);
+  if (m) return m[1]!;
+  return /^[A-Za-z0-9_-]{10,}$/.test(v) ? v : null;
+}
+
 const input = (id: string) => document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
 const val = (id: string) => input(id)?.value.trim() ?? "";
 const setVal = (id: string, v: unknown) => {
@@ -292,6 +300,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
       case "gdrive":
         setVal("g-path", c.path);
         setVal("g-client-id", c.clientId);
+        if (c.clientId) drive.openOwnClient();
         setVal("g-team-drive", c.teamDrive);
         setVal("g-root", c.rootFolderId);
         drive.markSaved(opts.initial.secretsSet.includes("token"));
@@ -342,7 +351,8 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
         sec("password", "r-pass");
         break;
       case "gdrive":
-        config = { path: val("g-path").replace(/^\/+|\/+$/g, ""), clientId: val("g-client-id"), teamDrive: val("g-team-drive"), rootFolderId: val("g-root") };
+        config = { path: val("g-path").replace(/^\/+|\/+$/g, ""), clientId: val("g-client-id"), teamDrive: driveId(val("g-team-drive")), rootFolderId: driveId(val("g-root")) };
+        if (config.teamDrive === null || config.rootFolderId === null) return "Alamat shared drive atau folder tidak dikenali. Tempel alamat dari address bar Google Drive, atau ID-nya saja.";
         sec("token", "gd-token");
         sec("clientSecret", "g-client-secret");
         if (secrets.token) {
@@ -354,6 +364,7 @@ export function mountConnect(root: HTMLElement, opts: { initial?: Destination; h
           }
         }
         if (!edit && !secrets.token) missing = "akun Google: tekan Login dengan Google";
+        if (edit && !secrets.token && config.clientId !== String(opts.initial?.config.clientId ?? "")) return "Client ID berubah. Tekan Login dengan Google lagi supaya token cocok dengan client baru.";
         break;
       case "local":
         missing = need(["l-path", "path"]);

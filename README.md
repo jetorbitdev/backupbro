@@ -135,7 +135,16 @@ Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecyc
 
 Token yang didapat hanya berizin `drive.file`, jadi BackupBro hanya bisa melihat file yang dibuatnya sendiri, bukan isi Drive Anda yang lain. Token dari `rclone authorize` yang dijalankan di komputer lain juga bisa ditempel langsung.
 
-Di **Opsi lanjutan** Anda bisa memakai client ID OAuth sendiri (supaya tidak kena batas kuota bersama), shared drive Google Workspace, atau folder induk tertentu.
+Tanpa pengaturan tambahan, login memakai client OAuth bawaan rclone yang dipakai bersama semua pengguna rclone. Bila Google menolak dengan **Access blocked** dan `rate_limit_exceeded`, client itu sedang kena batas login. Buat client OAuth sendiri (gratis):
+
+1. Di [Google Cloud Console](https://console.cloud.google.com/projectcreate), buat project baru.
+2. Aktifkan [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com).
+3. Di [Google Auth Platform](https://console.cloud.google.com/auth/overview), tekan Get started dan pilih audience **External**.
+4. Di menu **Audience**, tekan **Publish app**. Selama masih Testing, Google mencabut token setelah 7 hari dan backup berhenti.
+5. Di menu **Clients**, buat client jenis **Desktop app**.
+6. Tempel Client ID dan Client secret di panel (bagian "Pakai client OAuth sendiri" di kotak Akun Google), lalu login lagi.
+
+Di **Opsi lanjutan** Anda bisa memilih shared drive Google Workspace atau folder induk tertentu.
 
 ## Recovery Kit
 

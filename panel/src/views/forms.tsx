@@ -228,6 +228,48 @@ const GoogleDriveConnect: FC = () => (
         <span class="status-line" id="gd-finish-status" role="status" aria-live="polite"></span>
       </div>
     </div>
+    <details class="more" id="gd-own-client">
+      <summary>Muncul "Access blocked" atau rate_limit_exceeded? Pakai client OAuth sendiri</summary>
+      <div class="stack-md">
+        <p class="xs muted">
+          Tanpa client sendiri, login memakai client bawaan rclone yang dipakai bersama semua pengguna rclone. Google kadang membatasi login di client itu. Client milik Anda sendiri gratis dan tidak kena batas bersama itu.
+        </p>
+        <ol class="small steps-list">
+          <li>
+            Buka{" "}
+            <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener noreferrer">
+              Google Cloud Console
+            </a>{" "}
+            dan buat project baru, misalnya "BackupBro".
+          </li>
+          <li>
+            Aktifkan{" "}
+            <a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" target="_blank" rel="noopener noreferrer">
+              Google Drive API
+            </a>{" "}
+            untuk project itu.
+          </li>
+          <li>
+            Buka{" "}
+            <a href="https://console.cloud.google.com/auth/overview" target="_blank" rel="noopener noreferrer">
+              Google Auth Platform
+            </a>
+            , tekan Get started, isi nama aplikasi dan email Anda, pilih audience <strong>External</strong>.
+          </li>
+          <li>
+            Di menu <strong>Audience</strong>, tekan <strong>Publish app</strong>. Selama masih Testing, Google mencabut token setelah 7 hari dan backup akan berhenti.
+          </li>
+          <li>
+            Di menu <strong>Clients</strong>, buat client baru dengan jenis <strong>Desktop app</strong>, lalu salin Client ID dan Client secret ke sini.
+          </li>
+          <li>Tekan Login dengan Google lagi. Bila Google menampilkan peringatan aplikasi belum diverifikasi, pilih Advanced, lalu lanjutkan ke aplikasi Anda.</li>
+        </ol>
+        <div class="grid-2">
+          <Inp id="g-client-id" name="clientId" label="Client ID" mono placeholder="….apps.googleusercontent.com" />
+          <Inp id="g-client-secret" name="clientSecret" label="Client secret" type="password" secret />
+        </div>
+      </div>
+    </details>
     <details class="more" id="gd-manual">
       <summary>Sudah punya token dari rclone</summary>
       <div class="stack-sm">
@@ -318,12 +360,29 @@ export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }
         <details class="more">
           <summary>Opsi lanjutan</summary>
           <div class="stack-md">
-            <p class="xs muted">Client ID sendiri dari Google Cloud Console (jenis Desktop app) menghindari batas kuota bersama. Isi sebelum menekan Login dengan Google.</p>
             <div class="grid-2">
-              <Inp id="g-client-id" name="clientId" label="Client ID OAuth (opsional)" mono />
-              <Inp id="g-client-secret" name="clientSecret" label="Client secret (opsional)" type="password" secret />
-              <Inp id="g-team-drive" name="teamDrive" label="ID shared drive (opsional)" mono hint="Untuk Google Workspace. Kosongkan untuk My Drive." />
-              <Inp id="g-root" name="rootFolderId" label="ID folder induk (opsional)" mono hint="Kosongkan supaya folder dibuat di root Drive." />
+              <div class="field">
+                <label for="g-team-drive">Shared drive (opsional)</label>
+                <input class="input mono" id="g-team-drive" name="teamDrive" autocomplete="off" spellcheck={false} placeholder="https://drive.google.com/drive/folders/…" aria-describedby="g-team-drive-h" />
+                <div class="hint" id="g-team-drive-h">
+                  Untuk Google Workspace; kosongkan untuk My Drive. Buka{" "}
+                  <a href="https://drive.google.com/drive/shared-drives" target="_blank" rel="noopener noreferrer">
+                    daftar shared drive
+                  </a>
+                  , masuk ke drive yang dipilih, lalu tempel alamat dari address bar di sini.
+                </div>
+              </div>
+              <div class="field">
+                <label for="g-root">Folder induk (opsional)</label>
+                <input class="input mono" id="g-root" name="rootFolderId" autocomplete="off" spellcheck={false} placeholder="https://drive.google.com/drive/folders/…" aria-describedby="g-root-h" />
+                <div class="hint" id="g-root-h">
+                  Kosongkan supaya folder dibuat di root Drive. Untuk memakai folder tertentu, buka foldernya di{" "}
+                  <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">
+                    Google Drive
+                  </a>
+                  , lalu tempel alamat dari address bar di sini. Folder itu harus dibuat lewat BackupBro atau rclone, karena BackupBro hanya bisa melihat file buatannya sendiri.
+                </div>
+              </div>
             </div>
           </div>
         </details>
