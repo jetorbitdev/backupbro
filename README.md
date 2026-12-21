@@ -2,12 +2,50 @@
 
 Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Satu container Docker, RAM sekitar 60 MB saat diam, cukup untuk VPS 512 MB.
 
-- **Sumber:** folder di VPS, volume Docker, MySQL/MariaDB, PostgreSQL, MongoDB, SQLite, serta folder dan database di server lain lewat SSH.
-- **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, Google Drive (termasuk shared drive), rest-server, folder lokal.
-- **Pulihkan:** per file/folder atau per database, ke lokasi asli atau lokasi baru. Bisa juga memulihkan seluruh VPS ke VM baru dari Recovery Kit.
-- **3-2-1-1-0:** Beranda menilai setiap jadwal: 3 salinan, 2 media, 1 offsite, 1 immutable, 0 error.
+![Beranda BackupBro](docs/screenshots/beranda.png)
 
-Idenya terinspirasi dari [Backrest](https://github.com/garethgeorge/backrest), panel web untuk restic karya Gareth George.
+## Daftar isi
+
+- [Fitur](#fitur)
+- [Tampilan](#tampilan)
+- [Pasang](#pasang)
+  - [Cara membuka panel](#cara-membuka-panel)
+  - [Tanpa pertanyaan](#tanpa-pertanyaan)
+  - [Update atau ubah konfigurasi](#update-atau-ubah-konfigurasi)
+  - [Reset password admin](#reset-password-admin)
+- [Tujuan backup](#tujuan-backup)
+  - [Tahan ransomware](#tahan-ransomware)
+  - [Google Drive](#google-drive)
+- [Recovery Kit](#recovery-kit)
+- [Cara kerjanya](#cara-kerjanya)
+- [Data dan volume](#data-dan-volume)
+- [Pengembangan](#pengembangan)
+- [Batasan saat ini](#batasan-saat-ini)
+- [Kredit](#kredit)
+
+## Fitur
+
+- **Sumber:** folder di VPS, volume Docker, MySQL/MariaDB, PostgreSQL, MongoDB, SQLite, serta folder dan database di server lain lewat SSH. Template siap pakai untuk WordPress, Docker, dan konfigurasi server.
+- **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, Google Drive, rest-server, dan folder lokal. Satu jadwal bisa punya tujuan salinan kedua.
+- **Pulihkan:** per file/folder atau per database, ke lokasi asli atau lokasi baru. Seluruh VPS juga bisa dipulihkan ke VM baru dari Recovery Kit.
+- **3-2-1-1-0:** Beranda menilai setiap jadwal: 3 salinan, 2 media, 1 offsite, 1 immutable, 0 error.
+- **Notifikasi:** Telegram, email, Discord, dan webhook, plus dead man's switch lewat healthchecks.io.
+- **Verifikasi:** `restic check` dan uji restore terjadwal.
+
+## Tampilan
+
+| | |
+|---|---|
+| ![Jadwal backup](docs/screenshots/jadwal.png) | ![Titik pemulihan](docs/screenshots/titik-pemulihan.png) |
+| **Jadwal backup:** apa yang dibackup, kapan, dan disimpan berapa lama. | **Titik pemulihan:** pilih waktu, lalu file, folder, atau database yang ingin dikembalikan. |
+| ![Tujuan backup](docs/screenshots/tujuan.png) | ![Pilih tujuan](docs/screenshots/pilih-tujuan.png) |
+| **Tujuan backup:** hasil cek hak kredensial dan penilaian 3-2-1-1-0. | **Tambah tujuan:** tujuan tahan ransomware ditawarkan lebih dulu. |
+| ![Hubungkan Google Drive](docs/screenshots/google-drive.png) | ![Notifikasi](docs/screenshots/notifikasi.png) |
+| **Google Drive:** login dengan akun Google, lalu uji koneksi. | **Notifikasi:** kanal pesan dan dead man's switch. |
+
+Panel juga nyaman dipakai dari HP:
+
+<img src="docs/screenshots/beranda-hp.png" alt="Beranda di layar HP" width="300">
 
 ## Pasang
 
@@ -19,35 +57,97 @@ curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.
 
 Installer menanyakan beberapa hal, menampilkan ringkasan, lalu memasang setelah Anda setuju:
 
-1. **Dari mana panel dibuka**
-   1. Hanya dari server ini, lewat SSH tunnel (default, paling aman): `ssh -L 8080:127.0.0.1:8080 root@IP-VPS`, lalu buka `http://localhost:8080`.
-   2. Domain dengan HTTPS: memasang Caddy yang mengambil sertifikat Let's Encrypt otomatis. Kalau port 80/443 sudah dipakai (Nginx, 1Panel, dll.), installer tidak memasang Caddy dan mencetak contoh konfigurasi untuk reverse proxy Anda.
-   3. IP jaringan privat (Tailscale, WireGuard): panel mendengarkan di IP itu saja.
-   4. IP publik dengan HTTPS self-signed: sertifikat dibuat engine, dan installer mencetak sidik jari SHA-256 untuk dicocokkan di browser. Port default 9898. Bila ufw aktif, installer menawarkan membuka port.
-2. **Port**, **nama instance** (tampil di panel dan di snapshot), **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
-3. **Source**: image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia, selain itu build dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
+1. **Cara membuka panel** (lihat di bawah).
+2. **Port**, **nama instance** (tampil di panel dan di snapshot), dan **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
+3. **Sumber image:** image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia. Bila tidak, image dibuild dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
 
-Bila Docker belum ada, installer memasangnya dari get.docker.com. Di host Proxmox VE tanpa langganan, repo `enterprise.proxmox.com` menolak `apt-get update` (401); installer menawarkan menonaktifkannya (salinan asli disimpan sebagai `*.bak-backupbro`) dan menambahkan repo `pve-no-subscription`. Docker di host Proxmox dipasang dengan `"ip-forward-no-drop": true` di `/etc/docker/daemon.json` supaya jaringan VM/LXC tidak terputus. Memasang BackupBro di dalam LXC atau VM tetap pilihan yang lebih rapi.
+Bila Docker belum ada, installer memasangnya dari get.docker.com. File yang dibuat ada di `/opt/backupbro`: `docker-compose.yml`, `.env` (jawaban installer), `data/`, dan `Caddyfile` bila memakai domain.
 
-Tanpa pertanyaan (otomasi):
+<details>
+<summary>Memasang di host Proxmox VE</summary>
+
+Di host Proxmox VE tanpa langganan, repo `enterprise.proxmox.com` menolak `apt-get update` (401). Installer menawarkan menonaktifkannya (salinan asli disimpan sebagai `*.bak-backupbro`) dan menambahkan repo `pve-no-subscription`. Docker di host Proxmox dipasang dengan `"ip-forward-no-drop": true` di `/etc/docker/daemon.json` supaya jaringan VM/LXC tidak terputus. Memasang BackupBro di dalam LXC atau VM tetap pilihan yang lebih rapi.
+
+</details>
+
+### Cara membuka panel
+
+| Pilihan | Keterangan |
+|---|---|
+| **SSH tunnel** (default, paling aman) | Panel hanya mendengarkan di server ini. Buka dengan `ssh -L 8080:127.0.0.1:8080 root@IP-VPS`, lalu `http://localhost:8080`. |
+| **Domain dengan HTTPS** | Installer memasang Caddy yang mengambil sertifikat Let's Encrypt otomatis. Kalau port 80/443 sudah dipakai (Nginx, 1Panel, dll.), Caddy tidak dipasang dan installer mencetak contoh konfigurasi untuk reverse proxy Anda. |
+| **IP jaringan privat** | Untuk Tailscale atau WireGuard. Panel hanya mendengarkan di IP itu. |
+| **IP publik dengan HTTPS self-signed** | Engine membuat sertifikat, dan installer mencetak sidik jari SHA-256 untuk dicocokkan di browser. Port default 9898. Bila ufw aktif, installer menawarkan membuka port. |
+
+### Tanpa pertanyaan
+
+Untuk otomasi:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | \
   BB_YES=1 BB_ACCESS=domain BB_DOMAIN=backup.contoh.com BB_ADMIN_PASSWORD='…' sh
 ```
 
-Variabel lengkapnya ada di kepala [install.sh](install.sh). File yang dibuat ada di `/opt/backupbro`: `docker-compose.yml`, `.env` (jawaban installer), `data/`, dan `Caddyfile` bila memakai domain.
+Variabel lengkapnya ada di kepala [install.sh](install.sh).
 
 ### Update atau ubah konfigurasi
 
-Jalankan perintah yang sama lagi. Bila `/opt/backupbro/.env` sudah ada, installer menampilkan versi yang berjalan dan menawarkan:
+Jalankan perintah pasang yang sama lagi. Bila `/opt/backupbro/.env` sudah ada, installer menampilkan versi yang berjalan dan menawarkan dua pilihan:
 
-1. **Update aplikasi**: tanpa pertanyaan lain. Installer mengunduh `docker-compose.yml` terbaru, menarik image (atau build ulang dari source bila sebelumnya build), me-restart container, lalu menghapus image lama. Bila build dari source sudah di commit terbaru, build dilewati. Bila ada backup atau restore yang sedang berjalan, installer memperingatkan dulu karena restart memutus pekerjaan itu. Bila image GHCR sudah bisa ditarik, instalasi build otomatis beralih ke image.
-2. **Ubah konfigurasi**: semua pertanyaan instalasi diulang dengan jawaban sebelumnya sebagai default (cara akses, port, nama instance, password admin; kosongkan password untuk tidak mengubah).
+1. **Update aplikasi**, tanpa pertanyaan lain. Installer mengunduh `docker-compose.yml` terbaru, menarik image (atau build ulang dari source), me-restart container, lalu menghapus image lama.
+   - Bila build dari source sudah di commit terbaru, build dilewati.
+   - Bila ada backup atau restore yang sedang berjalan, installer memperingatkan dulu karena restart memutus pekerjaan itu.
+   - Bila image GHCR sudah bisa ditarik, instalasi yang tadinya build otomatis beralih ke image.
+2. **Ubah konfigurasi.** Semua pertanyaan instalasi diulang dengan jawaban sebelumnya sebagai default. Kosongkan password untuk tidak mengubahnya.
 
-Data, tujuan, dan job backup tidak berubah di kedua pilihan. Tanpa pertanyaan: `curl -fsSL …/install.sh | BB_ACTION=update sh` (tambah `BB_FORCE=1` untuk tetap update walau ada pekerjaan berjalan).
+Data, tujuan, dan jadwal backup tidak berubah di kedua pilihan. Tanpa pertanyaan: `curl -fsSL …/install.sh | BB_ACTION=update sh` (tambah `BB_FORCE=1` untuk tetap update walau ada pekerjaan berjalan).
 
-Reset password admin: `cd /opt/backupbro && docker compose exec -T backupbro bbpanel create-admin --username admin` lalu ketik password baru dan tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
+### Reset password admin
+
+```sh
+cd /opt/backupbro && docker compose exec -T backupbro bbpanel create-admin --username admin
+```
+
+Ketik password baru, lalu tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
+
+## Tujuan backup
+
+| Tujuan | Tahan ransomware | Catatan |
+|---|---|---|
+| S3 dengan Object Lock (B2, Wasabi, AWS, MinIO, IDrive e2) | Ya, bila key tanpa izin hapus | Panduan per provider tersedia di panel. |
+| Cloudflare R2 dengan bucket lock | Ya | Panel bisa menyiapkan bucket, bucket lock, dan key khusus bucket dari satu token setup. |
+| rest-server `--append-only` | Ya | Butuh server kedua milik Anda. |
+| S3 tanpa Object Lock, SFTP, FTP/FTPS | Tidak | |
+| Google Drive | Tidak | Cocok sebagai salinan kedua. |
+| Folder lokal | Tidak | Hanya sebagai salinan kedua di disk lain. |
+
+### Tahan ransomware
+
+Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Token R2 selalu bisa menghapus, jadi di R2 bucket lock satu-satunya perlindungan.
+
+Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik pemulihan lama.
+
+### Google Drive
+
+1. Pilih **Google Drive** saat menambah tujuan, lalu tekan **Login dengan Google**. Halaman login Google terbuka di tab baru.
+2. Setelah Anda mengizinkan akses, browser membuka alamat `127.0.0.1:53682` yang gagal dimuat. Itu wajar: salin alamat itu dari address bar dan tempel di panel.
+3. Engine meneruskan kode login ke `rclone authorize` yang berjalan di server, lalu menguji koneksi.
+
+Token yang didapat hanya berizin `drive.file`, jadi BackupBro hanya bisa melihat file yang dibuatnya sendiri, bukan isi Drive Anda yang lain. Token dari `rclone authorize` yang dijalankan di komputer lain juga bisa ditempel langsung.
+
+Di **Opsi lanjutan** Anda bisa memakai client ID OAuth sendiri (supaya tidak kena batas kuota bersama), shared drive Google Workspace, atau folder induk tertentu.
+
+## Recovery Kit
+
+Recovery Kit berisi alamat dan password repository. Simpan di luar VPS, misalnya di password manager atau email pribadi.
+
+Untuk memulihkan ke VM baru:
+
+1. Pasang BackupBro di VM baru.
+2. Pilih **Pulihkan dari backup yang sudah ada**.
+3. Tempel isi Recovery Kit.
+
+Konfigurasi jadwal ikut dipulihkan dari snapshot `/backupbro/config.json` di repository.
 
 ## Cara kerjanya
 
@@ -61,14 +161,6 @@ browser ─SSH tunnel─▶ panel (Bun + Hono, 127.0.0.1:8080) ─unix socket─
 
 Detailnya ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan kontrak engine ↔ panel di [docs/ENGINE-API.md](docs/ENGINE-API.md).
 
-### Tahan ransomware
-
-Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Contohnya bucket S3 dengan Object Lock dan key tanpa izin hapus, bucket Cloudflare R2 dengan bucket lock rule (token R2 selalu bisa menghapus, jadi bucket lock satu-satunya perlindungan); panel bisa menyiapkan R2 otomatis dari satu token setup Cloudflare: bucket, bucket lock, dan key khusus bucket, atau rest-server mode `--append-only`. Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik lama.
-
-### Recovery Kit
-
-Recovery Kit berisi alamat dan password repository. Simpan di luar VPS. Untuk memulihkan ke VM baru, pasang BackupBro di VM baru, pilih **Pulihkan dari backup yang sudah ada**, lalu tempel isi kit. Konfigurasi jadwal ikut dipulihkan dari snapshot `/backupbro/config.json` di repository.
-
 ## Data dan volume
 
 | Path di container | Isi |
@@ -76,7 +168,7 @@ Recovery Kit berisi alamat dan password repository. Simpan di luar VPS. Untuk me
 | `/data` | `engine.db`, `panel.db`, `master.key`, cache restic. **Backup juga folder ini**, atau setidaknya simpan Recovery Kit. |
 | `/host` | Seluruh filesystem host (`/:/host`), untuk membaca data dan memulihkan ke lokasi asli. |
 
-Compose memakai `network_mode: host`, sehingga database yang mendengarkan `127.0.0.1` di host bisa di-dump dengan host `127.0.0.1`. Database di container lain: pakai port yang di-publish ke host.
+Compose memakai `network_mode: host`, sehingga database yang mendengarkan `127.0.0.1` di host bisa di-dump dengan host `127.0.0.1`. Untuk database di container lain, pakai port yang di-publish ke host.
 
 ## Pengembangan
 
@@ -97,7 +189,7 @@ bun test && bun run typecheck
 docker build -t backupbro:dev .
 ```
 
-Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar).
+Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar). Screenshot di README diambil dari panel yang terhubung ke `bun run mock`.
 
 ## Batasan saat ini
 
@@ -107,3 +199,7 @@ Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar).
 - "Unduh PDF" Recovery Kit memakai dialog cetak browser.
 - Google Drive tidak tahan ransomware (token selalu bisa menghapus), jadi cocok sebagai salinan tambahan saja.
 - OneDrive dan ringkasan harian belum ada.
+
+## Kredit
+
+Idenya terinspirasi dari [Backrest](https://github.com/garethgeorge/backrest), panel web untuk restic karya Gareth George.
