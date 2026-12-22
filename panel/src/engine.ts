@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { DOCKER_RUNTIME, unreachableMessage } from "./runtime";
 
 export class EngineError extends Error {
   constructor(
@@ -19,6 +20,8 @@ export interface EngineOptions {
   socket: string; // unix socket path, used when url is null
   tokenFile: string;
   timeoutMs?: number;
+  /** Shown when the engine cannot be reached; names the right log command. */
+  unreachableMessage?: string;
 }
 
 export interface RawResponse {
@@ -27,8 +30,7 @@ export interface RawResponse {
   body: ArrayBuffer;
 }
 
-export const UNREACHABLE_MESSAGE =
-  "Engine BackupBro tidak bisa dihubungi. Biasanya ini terjadi saat container baru dinyalakan ulang. Tunggu beberapa detik lalu muat ulang halaman. Kalau masih gagal, cek log container dengan docker logs backupbro.";
+export const UNREACHABLE_MESSAGE = unreachableMessage(DOCKER_RUNTIME);
 
 export class EngineClient {
   private token: string | null = null;
@@ -81,7 +83,7 @@ export class EngineClient {
     } catch (err) {
       const timedOut = err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
       throw new EngineError(
-        timedOut ? "Engine tidak menjawab dalam batas waktu. Coba lagi sebentar lagi." : UNREACHABLE_MESSAGE,
+        timedOut ? "Engine tidak menjawab dalam batas waktu. Coba lagi sebentar lagi." : (this.opts.unreachableMessage ?? UNREACHABLE_MESSAGE),
         timedOut ? 504 : 502,
         timedOut ? "engine_timeout" : "engine_unreachable",
       );

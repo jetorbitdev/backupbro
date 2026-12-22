@@ -145,7 +145,7 @@ export const WizardPage: FC<{ ctx: PageCtx; data: WizardData }> = ({ ctx, data }
         <h1 tabindex={-1}>Hubungkan dan uji tujuan</h1>
         <p class="lead">Masukkan data koneksi, lalu tekan Uji koneksi. BackupBro memastikan backup bisa ditulis dan dibaca, dan memeriksa apakah kredensial ini bisa menghapus.</p>
       </div>
-      <DestConnect />
+      <DestConnect runtime={ctx.runtime} />
       <div class="footer-nav">
         <button type="button" class="btn" data-back>
           Kembali
@@ -164,7 +164,7 @@ export const WizardPage: FC<{ ctx: PageCtx; data: WizardData }> = ({ ctx, data }
         <h1 tabindex={-1}>Apa yang dibackup?</h1>
         <p class="lead">Pilih template yang paling mirip dengan isi VPS Anda. BackupBro sudah memindai server ini dan mengisi lokasi yang ditemukan.</p>
       </div>
-      <JobSources withTemplates />
+      <JobSources runtime={ctx.runtime} withTemplates />
       <div class="footer-nav">
         <button type="button" class="btn" data-back>
           Kembali
@@ -286,7 +286,7 @@ export const DestNewPage: FC<{ ctx: PageCtx; data: unknown }> = ({ ctx, data }) 
         <h1 tabindex={-1}>Hubungkan dan uji tujuan</h1>
         <p class="lead">Masukkan data koneksi, lalu tekan Uji koneksi.</p>
       </div>
-      <DestConnect />
+      <DestConnect runtime={ctx.runtime} />
       <div class="footer-nav">
         <button type="button" class="btn" data-back>
           Kembali
@@ -307,7 +307,7 @@ export const DestEditPage: FC<{ ctx: PageCtx; data: { mode: "edit"; destination:
   <AppLayout title={`Ubah ${data.destination.name}`} ctx={ctx} active="tujuan" script="destedit" data={data} head={
 <PageHead title={`Ubah ${data.destination.name}`} sub="Ganti kredensial atau data koneksi. Rahasia yang dikosongkan tetap memakai nilai lama." />
 }>
-    <DestConnect standaloneEdit />
+    <DestConnect runtime={ctx.runtime} standaloneEdit />
     <div class="footer-nav">
       <a href="/tujuan" class="btn">
         Batal

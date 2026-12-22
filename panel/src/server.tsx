@@ -5,7 +5,8 @@ import type { Auth, Session, User } from "./auth";
 import { USERNAME_RE } from "./cli";
 import { describeClient, MIN_PASSWORD, randomToken, safeEqual, userAgentLabel } from "./auth";
 import type { Config } from "./config";
-import { EngineClient, EngineError, UNREACHABLE_MESSAGE } from "./engine";
+import { EngineClient, EngineError } from "./engine";
+import { DOCKER_RUNTIME, logCommand, unreachableMessage, type Runtime } from "./runtime";
 import { getAsset } from "./assets";
 import type { EngineState, Health, RecoveryKit } from "./types";
 import { registerPages } from "./pages";
@@ -34,6 +35,7 @@ export interface AppDeps {
   engine: EngineClient;
   config: Pick<Config, "version">;
   access?: Access;
+  runtime?: Runtime;
   log?: (msg: string) => void;
 }
 
@@ -127,6 +129,7 @@ export function createApp(deps: AppDeps) {
   const { auth, engine } = deps;
   const log = deps.log ?? ((m: string) => console.log(m));
   const meta = new MetaCache(engine);
+  const runtime = deps.runtime ?? DOCKER_RUNTIME;
   const app = new Hono<AppEnv>();
 
   const pageCtx = async (c: Ctx): Promise<PageCtx> => {
@@ -140,6 +143,7 @@ export function createApp(deps: AppDeps) {
       username: c.get("user")?.username ?? null,
       now: new Date(),
       path: c.req.path,
+      runtime,
     };
   };
 
@@ -259,7 +263,7 @@ export function createApp(deps: AppDeps) {
     auth.ensureSetupToken(log);
     if (!auth.checkSetupCode(code)) {
       auth.recordFailure("__setup__", ip);
-      return fail("Kode setup salah. Lihat log container (docker logs backupbro) atau file setup.token di folder data.");
+      return fail(`Kode setup salah. Lihat log BackupBro (${logCommand(runtime)}) atau file setup.token di folder data.`);
     }
     if (!USERNAME_RE.test(username)) return fail("Nama pengguna 3–32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung.");
     if (password.length < MIN_PASSWORD) return fail(`Password minimal ${MIN_PASSWORD} karakter.`);
@@ -458,7 +462,7 @@ export function createApp(deps: AppDeps) {
     if (err instanceof EngineError) {
       if (isApi(c)) return jsonError(c, err.status, err.code, err.message);
       const title = err.unreachable ? "Engine tidak bisa dihubungi" : "Engine mengembalikan kesalahan";
-      const message = err.unreachable ? UNREACHABLE_MESSAGE : err.message;
+      const message = err.unreachable ? unreachableMessage(runtime) : err.message;
       if (ctx) return c.html(<ErrorPage ctx={ctx} title={title} message={message} withNav={!!c.get("user")} retry />, err.unreachable ? 503 : 502);
       return c.text(message, 503);
     }

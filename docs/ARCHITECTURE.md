@@ -1,6 +1,6 @@
 # Arsitektur BackupBro
 
-BackupBro adalah satu container Docker berisi dua proses kecil:
+BackupBro adalah dua proses kecil, dijalankan dalam satu container Docker atau sebagai service systemd `backupbro` tanpa Docker. Di mode tanpa Docker, `/data` menjadi `/opt/backupbro/data`, filesystem host dibaca langsung (`BB_HOST_ROOT=/`, bukan `/host`), dan `BB_RUNTIME=native` membuat panel menampilkan perintah dan path yang sesuai.
 
 ```
  browser ──SSH tunnel──▶ 127.0.0.1:8080

@@ -1,6 +1,6 @@
 # BackupBro
 
-Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Satu container Docker, RAM sekitar 60 MB saat diam, cukup untuk VPS 512 MB.
+Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backup. Berjalan sebagai satu container Docker atau langsung di sistem dengan systemd. RAM sekitar 60 MB saat diam, cukup untuk VPS 512 MB.
 
 ![Beranda BackupBro](docs/screenshots/beranda.png)
 
@@ -10,6 +10,7 @@ Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backu
 - [Tampilan](#tampilan)
 - [Pasang](#pasang)
   - [Cara membuka panel](#cara-membuka-panel)
+  - [Tanpa Docker](#tanpa-docker)
   - [Tanpa pertanyaan](#tanpa-pertanyaan)
   - [Update atau ubah konfigurasi](#update-atau-ubah-konfigurasi)
   - [Reset password admin](#reset-password-admin)
@@ -57,9 +58,10 @@ curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.
 
 Installer menanyakan beberapa hal, menampilkan ringkasan, lalu memasang setelah Anda setuju:
 
-1. **Cara membuka panel** (lihat di bawah).
-2. **Port**, **nama instance** (tampil di panel dan di snapshot), dan **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
-3. **Sumber image:** image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia. Bila tidak, image dibuild dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
+1. **Cara menjalankan:** Docker (disarankan) atau [tanpa Docker](#tanpa-docker).
+2. **Cara membuka panel** (lihat di bawah).
+3. **Port**, **nama instance** (tampil di panel dan di snapshot), dan **akun admin** beserta password (minimal 12 karakter, tidak tampil saat diketik).
+4. **Sumber image:** image jadi dari `ghcr.io/jetorbitdev/backupbro` bila tersedia. Bila tidak, image dibuild dari source GitHub di server ini (butuh RAM sekitar 1,5 GB saat build).
 
 Bila Docker belum ada, installer memasangnya dari get.docker.com. File yang dibuat ada di `/opt/backupbro`: `docker-compose.yml`, `.env` (jawaban installer), `data/`, dan `Caddyfile` bila memakai domain.
 
@@ -79,6 +81,31 @@ Di host Proxmox VE tanpa langganan, repo `enterprise.proxmox.com` menolak `apt-g
 | **IP jaringan privat** | Untuk Tailscale atau WireGuard. Panel hanya mendengarkan di IP itu. |
 | **IP publik dengan HTTPS self-signed** | Engine membuat sertifikat, dan installer mencetak sidik jari SHA-256 untuk dicocokkan di browser. Port default 9898. Bila ufw aktif, installer menawarkan membuka port. |
 
+### Tanpa Docker
+
+Pilih **Langsung di sistem dengan systemd** di pertanyaan pertama installer, atau pasang tanpa pertanyaan dengan `BB_RUNTIME=native`. BackupBro lalu berjalan sebagai service `backupbro`:
+
+| | Docker | Tanpa Docker |
+|---|---|---|
+| Program | Satu image berisi semua alat | `bbengine` dan `bbpanel` dari [rilis GitHub](https://github.com/jetorbitdev/backupbro/releases) di `/opt/backupbro/bin` |
+| restic, rclone, Caddy | Di dalam image | Binary resmi dengan versi dan checksum yang dipatok, di `/opt/backupbro/bin` |
+| Klien database | Versi di image (`pg_dump` 17, `mongodump`) | Paket distro: `mariadb-client`, `postgresql-client`, `sqlite3`. `mongodump` tidak dipasang |
+| Isolasi | Container, filesystem host di `/host` | Proses root langsung di host |
+| Log | `docker compose logs -f backupbro` | `journalctl -u backupbro -f` |
+
+Syarat: Linux x86_64 atau arm64 dengan systemd dan glibc (Debian, Ubuntu, RHEL, AlmaLinux, Rocky, dan sejenisnya). Alpine tetap memakai Docker. Installer hanya memasang paket yang belum ada, dan tidak pernah mencopot paket lain. Misalnya, `mariadb-client` dilewati bila `mysqldump` dari MySQL sudah terpasang.
+
+Perlu diperhatikan:
+
+- `pg_dump` mengikuti versi distro. `pg_dump` tidak bisa men-dump server PostgreSQL yang lebih baru darinya; pasang `postgresql-client` versi yang sesuai dari [repo PostgreSQL](https://www.postgresql.org/download/linux/) bila perlu.
+- Untuk backup MongoDB, pasang [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/installation/) lalu `systemctl restart backupbro`.
+- Path yang dimasukkan di panel adalah path asli di server, tanpa awalan `/host`.
+
+Pindah dari Docker ke tanpa Docker (atau sebaliknya) dilakukan lewat **Ubah konfigurasi**. Data, tujuan, jadwal, dan titik pemulihan tetap, dan titik pemulihan lama tetap bisa dipulihkan. Hanya dua hal yang berubah:
+
+- Tujuan folder lokal yang path-nya diawali `/host` perlu diubah ke path aslinya di halaman Tujuan.
+- Backup pertama setelah pindah membaca ulang semua file, karena path sumbernya berubah. Datanya tetap dideduplikasi.
+
 ### Tanpa pertanyaan
 
 Untuk otomasi:
@@ -86,6 +113,10 @@ Untuk otomasi:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | \
   BB_YES=1 BB_ACCESS=domain BB_DOMAIN=backup.contoh.com BB_ADMIN_PASSWORD='…' sh
+
+# tanpa Docker
+curl -fsSL https://raw.githubusercontent.com/jetorbitdev/backupbro/main/install.sh | \
+  BB_YES=1 BB_RUNTIME=native BB_ADMIN_PASSWORD='…' sh
 ```
 
 Variabel lengkapnya ada di kepala [install.sh](install.sh).
@@ -94,7 +125,7 @@ Variabel lengkapnya ada di kepala [install.sh](install.sh).
 
 Jalankan perintah pasang yang sama lagi. Bila `/opt/backupbro/.env` sudah ada, installer menampilkan versi yang berjalan dan menawarkan dua pilihan:
 
-1. **Update aplikasi**, tanpa pertanyaan lain. Installer mengunduh `docker-compose.yml` terbaru, menarik image (atau build ulang dari source), me-restart container, lalu menghapus image lama.
+1. **Update aplikasi**, tanpa pertanyaan lain. Installer mengunduh `docker-compose.yml` terbaru, menarik image (atau build ulang dari source), me-restart container, lalu menghapus image lama. Tanpa Docker: installer mengunduh binary rilis terbaru, mengganti binary di `/opt/backupbro/bin`, lalu me-restart service.
    - Bila build dari source sudah di commit terbaru, build dilewati.
    - Bila ada backup atau restore yang sedang berjalan, installer memperingatkan dulu karena restart memutus pekerjaan itu.
    - Bila image GHCR sudah bisa ditarik, instalasi yang tadinya build otomatis beralih ke image.
@@ -106,6 +137,9 @@ Data, tujuan, dan jadwal backup tidak berubah di kedua pilihan. Tanpa pertanyaan
 
 ```sh
 cd /opt/backupbro && docker compose exec -T backupbro bbpanel create-admin --username admin
+
+# tanpa Docker
+BB_DATA=/opt/backupbro/data /opt/backupbro/bin/bbpanel create-admin --username admin
 ```
 
 Ketik password baru, lalu tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
@@ -172,10 +206,12 @@ Detailnya ada di [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan kontrak engin
 
 ## Data dan volume
 
-| Path di container | Isi |
-|---|---|
-| `/data` | `engine.db`, `panel.db`, `master.key`, cache restic. **Backup juga folder ini**, atau setidaknya simpan Recovery Kit. |
-| `/host` | Seluruh filesystem host (`/:/host`), untuk membaca data dan memulihkan ke lokasi asli. |
+| Path di container | Di host | Isi |
+|---|---|---|
+| `/data` | `/opt/backupbro/data` | `engine.db`, `panel.db`, `master.key`, cache restic. **Backup juga folder ini**, atau setidaknya simpan Recovery Kit. |
+| `/host` | `/` | Seluruh filesystem host (`/:/host`), untuk membaca data dan memulihkan ke lokasi asli. |
+
+Tanpa Docker, engine membaca `/opt/backupbro/data` dan filesystem host secara langsung. Unit systemd ada di `/etc/systemd/system/backupbro.service` (dan `backupbro-caddy.service` untuk akses domain).
 
 Compose memakai `network_mode: host`, sehingga database yang mendengarkan `127.0.0.1` di host bisa di-dump dengan host `127.0.0.1`. Untuk database di container lain, pakai port yang di-publish ke host.
 
@@ -203,7 +239,7 @@ Desain tampilan ada di `design/project/` (satu file `.dc.html` per layar). Scree
 ## Batasan saat ini
 
 - Login SSH ke server sumber (folder/database jarak jauh) hanya dengan private key.
-- `pg_dump` di image versi 17: server PostgreSQL 18 belum didukung.
+- `pg_dump` di image versi 17: server PostgreSQL 18 belum didukung. Tanpa Docker, versinya mengikuti distro.
 - MongoDB dengan database `*` disimpan sebagai satu arsip, bukan per database.
 - "Unduh PDF" Recovery Kit memakai dialog cetak browser.
 - Google Drive tidak tahan ransomware (token selalu bisa menghapus), jadi cocok sebagai salinan tambahan saja.

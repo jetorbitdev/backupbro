@@ -76,3 +76,63 @@ jobs:
           build-args: VERSION=${{ steps.ver.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Binary untuk instalasi tanpa Docker (install.sh, BB_RUNTIME=native):
+  # main → rilis prarilis "edge" yang ditimpa tiap push, tag v1.2.3 → rilis v1.2.3.
+  binaries:
+    needs: [engine, panel]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    concurrency: { group: "binaries-${{ github.ref }}", cancel-in-progress: false }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.25", cache-dependency-path: engine/go.sum }
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --production
+        working-directory: panel
+      - id: ver
+        run: |
+          if [ "${{ github.ref_type }}" = tag ]; then v="${{ github.ref_name }}"; else v="${{ github.ref_name }}-${GITHUB_SHA::7}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: build
+        env: { VERSION: "${{ steps.ver.outputs.version }}" }
+        run: |
+          set -eu
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            # baseline: tetap jalan di CPU virtual tanpa AVX2 (umum di VPS murah).
+            case "$arch" in amd64) target=bun-linux-x64-baseline ;; arm64) target=bun-linux-arm64 ;; esac
+            out="$PWD/build/$arch"
+            mkdir -p "$out"
+            (cd engine && CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o "$out/bbengine" ./cmd/bbengine)
+            (cd panel && bun build ./src/index.tsx --compile --minify --sourcemap=none --target="$target" \
+              --define "process.env.BB_VERSION='$VERSION'" --outfile "$out/bbpanel")
+            tar -C "$out" -czf "dist/backupbro_linux_$arch.tar.gz" bbengine bbpanel
+          done
+          (cd dist && sha256sum *.tar.gz > SHA256SUMS && cat SHA256SUMS)
+      - name: smoke test
+        run: |
+          tar -xzf dist/backupbro_linux_amd64.tar.gz -C build
+          build/bbengine version
+          test "$(build/bbengine version)" = "${{ steps.ver.outputs.version }}"
+      - name: publish
+        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
+        run: |
+          set -eu
+          if [ "${{ github.ref_type }}" = tag ]; then
+            gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+            gh release upload "$TAG" dist/*.tar.gz --clobber
+            gh release upload "$TAG" dist/SHA256SUMS --clobber
+          elif [ "${{ github.ref_name }}" = main ]; then
+            git tag -f edge "$GITHUB_SHA"
+            git push -f origin refs/tags/edge
+            gh release view edge >/dev/null 2>&1 ||
+              gh release create edge --prerelease --title "edge (main)" --notes "Build terbaru dari main."
+            # Arsip dulu, SHA256SUMS terakhir: installer yang mengunduh di tengah
+            # proses gagal di cek checksum, bukan memasang arsip yang salah.
+            gh release upload edge dist/*.tar.gz --clobber
+            gh release upload edge dist/SHA256SUMS --clobber
+            gh release edit edge --prerelease --notes "Build terbaru dari main: ${{ steps.ver.outputs.version }} ($GITHUB_SHA)."
+          fi

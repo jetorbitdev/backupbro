@@ -1,4 +1,5 @@
 import { join, resolve } from "node:path";
+import { loadRuntime, type Runtime } from "./runtime";
 
 export type AccessMode = "local" | "domain" | "private" | "public";
 
@@ -18,6 +19,7 @@ export interface Config {
   engineSocket: string;
   engineTokenFile: string;
   version: string;
+  runtime: Runtime;
 }
 
 export function parseListen(v: string): { hostname: string; port: number } {
@@ -50,5 +52,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     engineSocket: join(dataDir, "run", "engine.sock"),
     engineTokenFile: join(dataDir, "engine.token"),
     version: process.env.BB_VERSION || "dev",
+    runtime: loadRuntime(env),
   };
 }

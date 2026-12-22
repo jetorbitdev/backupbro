@@ -1,4 +1,5 @@
 import type { FC } from "hono/jsx";
+import { logCommand } from "../runtime";
 import { AppLayout, Csrf, TopLayout, type PageCtx } from "./ui";
 
 export const LoginPage: FC<{ ctx: PageCtx; next: string; error?: string; username?: string }> = ({ ctx, next, error, username }) => (
@@ -27,7 +28,7 @@ export const LoginPage: FC<{ ctx: PageCtx; next: string; error?: string; usernam
         Masuk
       </button>
     </form>
-    <p class="note">Dikunci 15 menit setelah 5 kali salah password. Lupa password? Hapus file panel.db di folder data lalu buat akun baru dengan kode setup dari log container. Backup Anda tidak ikut terhapus.</p>
+    <p class="note">Dikunci 15 menit setelah 5 kali salah password. Lupa password? Hapus file panel.db di folder data lalu buat akun baru dengan kode setup dari log BackupBro ({logCommand(ctx.runtime)}). Backup Anda tidak ikut terhapus.</p>
   </TopLayout>
 );
 
@@ -35,7 +36,7 @@ export const SetupPage: FC<{ ctx: PageCtx; error?: string; username?: string }> 
   <TopLayout title="Setup awal" ctx={ctx} sub="Setup awal" narrow>
     <div>
       <h1>Buat akun admin</h1>
-      <p class="lead">Akun ini dipakai untuk membuka panel. Kode setup ada di log container dan di file setup.token di folder data BackupBro.</p>
+      <p class="lead">Akun ini dipakai untuk membuka panel. Kode setup ada di log BackupBro ({logCommand(ctx.runtime)}) dan di file setup.token di folder data BackupBro.</p>
     </div>
     <form method="post" action="/setup" class="card stack" novalidate>
       <Csrf ctx={ctx} />

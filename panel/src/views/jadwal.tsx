@@ -163,7 +163,7 @@ export const JobEditPage: FC<{ ctx: PageCtx; data: JobEditData }> = ({ ctx, data
         {data.job && !data.job.enabled ? <Pill tone="muted">Nonaktif</Pill> : null}
       </PageHead>
 }>
-      <JobSources withTemplates={false} />
+      <JobSources runtime={ctx.runtime} withTemplates={false} />
       <JobSchedule withDestination withEnabled={!!data.job} />
       <div class="footer-nav">
         <a href="/jadwal" class="btn">

@@ -4,6 +4,7 @@ import { loadConfig } from "./config";
 import { openDb } from "./db";
 import { EngineClient } from "./engine";
 import { createApp } from "./server";
+import { unreachableMessage } from "./runtime";
 import { join } from "node:path";
 
 const config = loadConfig();
@@ -19,8 +20,13 @@ if (command === "create-admin") {
   process.exit(2);
 }
 
-const engine = new EngineClient({ url: config.engineUrl, socket: config.engineSocket, tokenFile: config.engineTokenFile });
-const app = createApp({ auth, engine, config, access: config.access });
+const engine = new EngineClient({
+  url: config.engineUrl,
+  socket: config.engineSocket,
+  tokenFile: config.engineTokenFile,
+  unreachableMessage: unreachableMessage(config.runtime),
+});
+const app = createApp({ auth, engine, config, access: config.access, runtime: config.runtime });
 
 auth.ensureSetupToken();
 auth.cleanup();

@@ -1,4 +1,5 @@
 import type { FC } from "hono/jsx";
+import { enginePath, type Runtime } from "../runtime";
 import { CheckItem, Icon, Soon } from "./ui";
 
 // ---------- destination: step 1 (type) ----------
@@ -286,7 +287,7 @@ const GoogleDriveConnect: FC = () => (
   </section>
 );
 
-export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }) => (
+export const DestConnect: FC<{ runtime: Runtime; standaloneEdit?: boolean }> = ({ runtime, standaloneEdit }) => (
   <div class="split" id="dest-connect">
     <section aria-labelledby="dc-h" class="card split-main stack">
       <h2 id="dc-h">Data koneksi</h2>
@@ -390,7 +391,18 @@ export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }
 
       <div class="stack" data-panel="local" hidden>
         <div class="note">Folder lokal ada di VM yang sama. Pakai hanya sebagai salinan kedua, bukan satu-satunya tujuan.</div>
-        <Inp id="l-path" name="path" label="Path di dalam container" mono placeholder="/host/mnt/disk2/backup" hint="Folder host terlihat di bawah /host. Contoh: /host/mnt/disk2/backup." />
+        {runtime.hostRoot === "/" ? (
+          <Inp id="l-path" name="path" label="Path folder" mono placeholder="/mnt/disk2/backup" hint="Path di server ini, sebaiknya di disk lain. Contoh: /mnt/disk2/backup." />
+        ) : (
+          <Inp
+            id="l-path"
+            name="path"
+            label="Path di dalam container"
+            mono
+            placeholder={enginePath(runtime, "/mnt/disk2/backup")}
+            hint={`Folder host terlihat di bawah ${runtime.hostRoot}. Contoh: ${enginePath(runtime, "/mnt/disk2/backup")}.`}
+          />
+        )}
       </div>
 
       {standaloneEdit ? null : (
@@ -428,7 +440,7 @@ export const DestConnect: FC<{ standaloneEdit?: boolean }> = ({ standaloneEdit }
 
 // ---------- job: sources ----------
 
-export const JobSources: FC<{ withTemplates: boolean }> = ({ withTemplates }) => (
+export const JobSources: FC<{ runtime: Runtime; withTemplates: boolean }> = ({ runtime, withTemplates }) => (
   <div class="stack-lg" id="job-sources">
     {withTemplates ? (
       <section aria-labelledby="tpl-h" class="stack-md">
@@ -490,7 +502,7 @@ export const JobSources: FC<{ withTemplates: boolean }> = ({ withTemplates }) =>
       <details class="more" id="hooks-details">
         <summary id="hook-h">Langkah sebelum dan sesudah backup</summary>
         <div class="stack">
-          <p class="small muted">Perintah shell yang dijalankan di container BackupBro (sh -c). Kosongkan bila tidak perlu.</p>
+          <p class="small muted">{runtime.kind === "native" ? "Perintah shell yang dijalankan di server ini sebagai root (sh -c)." : "Perintah shell yang dijalankan di container BackupBro (sh -c)."} Kosongkan bila tidak perlu.</p>
           <div class="field">
             <label for="j-before">Sebelum backup</label>
             <textarea class="textarea" id="j-before" rows={3} spellcheck={false}></textarea>

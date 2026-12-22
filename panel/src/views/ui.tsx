@@ -2,6 +2,7 @@ import type { Child, FC } from "hono/jsx";
 import { raw } from "hono/html";
 import { assetUrl, type ScriptName } from "../assets";
 import { STATUS_LABEL, STATUS_TONE } from "../format";
+import type { Runtime } from "../runtime";
 
 export interface PageCtx {
   csrf: string;
@@ -12,6 +13,7 @@ export interface PageCtx {
   username: string | null;
   now: Date;
   path: string;
+  runtime: Runtime;
 }
 
 export type NavKey = "beranda" | "jadwal" | "pulihkan" | "tujuan" | "notifikasi" | "keamanan" | "lanjutan";

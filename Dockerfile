@@ -22,6 +22,7 @@ RUN bun build ./src/index.tsx --compile --minify --sourcemap=none \
 
 # restic resmi, bukan paket Alpine: 0.18.0 di Alpine 3.22 gagal menyimpan
 # snapshot --stdin-from-command dengan --stdin-filename bersubfolder.
+# Versi dan checksum juga dipatok di install.sh (mode tanpa Docker): samakan.
 FROM alpine:${ALPINE_VERSION} AS restic
 ARG RESTIC_VERSION=0.20.0
 ARG TARGETARCH

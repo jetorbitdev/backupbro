@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { DestConnect } from "../src/views/forms";
 import { slug } from "../src/client/cfconnect";
+import { DOCKER_RUNTIME } from "../src/runtime";
 
 describe("Cloudflare R2 connect", () => {
   test("form contains the setup box with a prefilled token link", () => {
-    const html = String(DestConnect({}));
+    const html = String(DestConnect({ runtime: DOCKER_RUNTIME }));
     expect(html).toContain('id="cf-connect"');
     expect(html).toContain('id="cf-token"');
     expect(html).toContain('id="cf-setup"');
