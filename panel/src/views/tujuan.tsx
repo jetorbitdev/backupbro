@@ -119,7 +119,7 @@ const DestCard: FC<{ d: Destination; ctx: PageCtx; jobNames: Map<string, string>
               {r2 ? (
                 <CheckItem state={ch.canDelete ? "warn" : "ok"}>{ch.canDelete ? "Bucket lock R2 tidak aktif" : "Bucket lock R2 aktif"}</CheckItem>
               ) : d.type === "s3" ? (
-                <CheckItem state={lock?.enabled ? "ok" : "warn"}>{lock?.enabled ? `Object Lock aktif, retensi ${lock.days} hari` : "Object Lock tidak aktif"}</CheckItem>
+                <CheckItem state={lock?.enabled ? "ok" : "warn"}>{lock?.enabled ? `Object Lock aktif, retention ${lock.days} hari` : "Object Lock tidak aktif"}</CheckItem>
               ) : d.type === "rest" ? (
                 <CheckItem state={ch.appendOnly ? "ok" : "warn"}>{ch.appendOnly ? "Mode append-only aktif" : "Mode append-only tidak aktif"}</CheckItem>
               ) : null}

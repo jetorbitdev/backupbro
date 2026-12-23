@@ -61,6 +61,13 @@ func (e *execution) logf(format string, args ...any) {
 	fmt.Fprintf(e.log, "[%s] %s\n", time.Now().Format("15:04:05"), fmt.Sprintf(format, args...))
 }
 
+// warn records a problem that does not make the backup itself incomplete.
+func (e *execution) warn(format string, args ...any) {
+	msg := fmt.Sprintf(format, args...)
+	e.in.Run.Warnings = append(e.in.Run.Warnings, msg)
+	e.logf("PERINGATAN: %s", msg)
+}
+
 func (e *execution) fail(format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
 	e.fails = append(e.fails, msg)
@@ -106,6 +113,7 @@ func Execute(ctx context.Context, d Deps, in Input, log io.Writer) {
 	run.Status = model.RunRunning
 	run.Snapshots = []model.RunSnapshot{}
 	run.Copies = []model.RunCopy{}
+	run.Warnings = []string{}
 
 	defer func() {
 		end := time.Now().UTC()
@@ -443,21 +451,26 @@ func WriteConfigSnapshot(ctx context.Context, d Deps, repo *restic.Repo, runID s
 
 func (e *execution) retention(ctx context.Context, dest model.Destination, repo *restic.Repo) {
 	ret := e.in.Job.Retention
-	if dest.Check != nil && (!dest.Check.CanDelete || dest.Check.AppendOnly) {
-		e.logf("%s tidak mengizinkan penghapusan dari VM ini (tahan ransomware), jadi titik pemulihan lama tidak dibersihkan dari sini.", dest.Name)
-		return
-	}
 	if ret.Empty() {
 		return
 	}
+	if c := dest.Check; c != nil && c.Error != "" {
+		// A failed probe says nothing about delete rights, and forget would
+		// leave an unremovable exclusive lock on an immutable repository.
+		e.warn("Retention di %s dilewati karena cek tujuan terakhir gagal: %s. Uji ulang di halaman Tujuan backup.", dest.Name, strings.TrimRight(c.Error, "."))
+		return
+	} else if c != nil && (!c.CanDelete || c.AppendOnly) {
+		e.logf("Retention tidak dijalankan di %s karena VM ini tidak bisa menghapus di sana (tahan ransomware).", dest.Name)
+		return
+	}
 	prune := e.d.ShouldPrune != nil && e.d.ShouldPrune(dest.ID)
-	e.logf("Menerapkan aturan simpan di %s%s", dest.Name, map[bool]string{true: " (dengan prune mingguan)", false: ""}[prune])
+	e.logf("Menjalankan retention di %s%s", dest.Name, map[bool]string{true: " (dengan prune mingguan)", false: ""}[prune])
 	if err := e.d.Restic.Forget(ctx, repo, []string{"bb-job:" + e.in.Job.ID}, ret, prune, e.log); err != nil {
-		e.logf("Peringatan: gagal membersihkan titik lama di %s: %v", dest.Name, err)
+		e.warn("Retention gagal di %s, restore point lama belum terhapus: %v", dest.Name, err)
 		return
 	}
 	if err := e.d.Restic.Forget(ctx, repo, []string{"bb-kind:config"}, ConfigRetention, false, e.log); err != nil {
-		e.logf("Peringatan: gagal membersihkan snapshot konfigurasi lama: %v", err)
+		e.logf("Peringatan: retention snapshot konfigurasi gagal: %v", err)
 	}
 	if prune && e.d.Pruned != nil {
 		e.d.Pruned(dest.ID)

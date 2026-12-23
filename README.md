@@ -17,6 +17,7 @@ Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backu
 - [Tujuan backup](#tujuan-backup)
   - [Tahan ransomware](#tahan-ransomware)
   - [Google Drive](#google-drive)
+- [Retention](#retention)
 - [Recovery Kit](#recovery-kit)
 - [Cara kerjanya](#cara-kerjanya)
 - [Data dan volume](#data-dan-volume)
@@ -28,6 +29,7 @@ Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backu
 
 - **Sumber:** folder di VPS, volume Docker, MySQL/MariaDB, PostgreSQL, MongoDB, SQLite, serta folder dan database di server lain lewat SSH. Template siap pakai untuk WordPress, Docker, dan konfigurasi server.
 - **Tujuan:** S3 dan S3-compatible (Backblaze B2, Wasabi, AWS, Cloudflare R2, MinIO, IDrive e2), SFTP/SSH, FTP/FTPS, Google Drive, rest-server, dan folder lokal. Satu jadwal bisa punya tujuan salinan kedua.
+- **Retention:** per jadwal, misalnya 30 hari terakhir atau 30 hari + 12 bulan. Restore point lama dihapus otomatis di tujuan utama dan salinan. Lihat [Retention](#retention).
 - **Pulihkan:** per file/folder atau per database, ke lokasi asli atau lokasi baru. Seluruh VPS juga bisa dipulihkan ke VM baru dari Recovery Kit.
 - **3-2-1-1-0:** Beranda menilai setiap jadwal: 3 salinan, 2 media, 1 offsite, 1 immutable, 0 error.
 - **Notifikasi:** Telegram, email, Discord, dan webhook, plus dead man's switch lewat healthchecks.io.
@@ -37,8 +39,8 @@ Panel backup untuk VPS, dengan [restic](https://restic.net/) sebagai mesin backu
 
 | | |
 |---|---|
-| ![Jadwal backup](docs/screenshots/jadwal.png) | ![Titik pemulihan](docs/screenshots/titik-pemulihan.png) |
-| **Jadwal backup:** apa yang dibackup, kapan, dan disimpan berapa lama. | **Titik pemulihan:** pilih waktu, lalu file, folder, atau database yang ingin dikembalikan. |
+| ![Jadwal backup](docs/screenshots/jadwal.png) | ![Restore point](docs/screenshots/restore-point.png) |
+| **Jadwal backup:** apa yang dibackup, kapan, dan retention-nya. | **Restore point:** pilih waktu, lalu file, folder, atau database yang ingin dikembalikan. |
 | ![Tujuan backup](docs/screenshots/tujuan.png) | ![Pilih tujuan](docs/screenshots/pilih-tujuan.png) |
 | **Tujuan backup:** hasil cek hak kredensial dan penilaian 3-2-1-1-0. | **Tambah tujuan:** tujuan tahan ransomware ditawarkan lebih dulu. |
 | ![Hubungkan Google Drive](docs/screenshots/google-drive.png) | ![Notifikasi](docs/screenshots/notifikasi.png) |
@@ -101,7 +103,7 @@ Perlu diperhatikan:
 - Untuk backup MongoDB, pasang [MongoDB Database Tools](https://www.mongodb.com/docs/database-tools/installation/) lalu `systemctl restart backupbro`.
 - Path yang dimasukkan di panel adalah path asli di server, tanpa awalan `/host`.
 
-Pindah dari Docker ke tanpa Docker (atau sebaliknya) dilakukan lewat **Ubah konfigurasi**. Data, tujuan, jadwal, dan titik pemulihan tetap, dan titik pemulihan lama tetap bisa dipulihkan. Hanya dua hal yang berubah:
+Pindah dari Docker ke tanpa Docker (atau sebaliknya) dilakukan lewat **Ubah konfigurasi**. Data, tujuan, jadwal, dan restore point tetap, dan restore point lama tetap bisa dipulihkan. Hanya dua hal yang berubah:
 
 - Tujuan folder lokal yang path-nya diawali `/host` perlu diubah ke path aslinya di halaman Tujuan.
 - Backup pertama setelah pindah membaca ulang semua file, karena path sumbernya berubah. Datanya tetap dideduplikasi.
@@ -159,7 +161,7 @@ Ketik password baru, lalu tekan Ctrl-D. Semua sesi akun itu ikut dikeluarkan.
 
 Tujuan diberi label "Tahan ransomware" hanya jika cek membuktikan kredensial di VM ini **tidak bisa menghapus** backup. Token R2 selalu bisa menghapus, jadi di R2 bucket lock satu-satunya perlindungan.
 
-Untuk tujuan seperti ini engine tidak menjalankan `forget`/`prune`. Atur lifecycle rule di provider untuk membersihkan titik pemulihan lama.
+Karena VM ini tidak bisa menghapus, retention juga tidak berjalan di tujuan seperti ini. Lihat [Retention di tujuan tahan ransomware](#retention-di-tujuan-tahan-ransomware).
 
 ### Google Drive
 
@@ -179,6 +181,42 @@ Tanpa pengaturan tambahan, login memakai client OAuth bawaan rclone yang dipakai
 6. Tempel Client ID dan Client secret di panel (bagian "Pakai client OAuth sendiri" di kotak Akun Google), lalu login lagi.
 
 Di **Opsi lanjutan** Anda bisa memilih shared drive Google Workspace atau folder induk tertentu.
+
+## Retention
+
+Retention menentukan restore point mana yang tetap disimpan. Aturannya dipilih per jadwal, di bagian **Jadwal & retention**:
+
+| Pilihan | Yang disimpan |
+|---|---|
+| 7, 14, atau 30 hari terakhir | Satu restore point per hari |
+| 8 minggu terakhir | Satu restore point per minggu |
+| 30 hari + 12 bulan | Satu restore point per hari selama 30 hari, lalu satu per bulan |
+| 10 backup terakhir | 10 restore point terbaru |
+| Atur sendiri | Gabungan `keep-last`, `keep-hourly`, `keep-daily`, `keep-weekly`, dan `keep-monthly` dari restic |
+
+- Retention berjalan setelah setiap backup yang menghasilkan snapshot, di tujuan utama dan di setiap tujuan salinan (`restic forget`).
+- Ruang storage dikosongkan oleh `restic prune`, paling sering seminggu sekali per tujuan. Jadi pemakaian storage tidak langsung turun setelah restore point lama dihapus.
+- Yang dihitung adalah hari, minggu, atau bulan yang punya backup. Kalau backup berhenti, restore point terakhir tidak ikut terhapus.
+- Bila retention gagal, backup tetap berstatus berhasil dengan peringatan. Peringatannya tampil di Beranda, di halaman Jadwal backup, dan di log, serta dikirim ke semua kanal notifikasi yang aktif, termasuk yang diatur hanya untuk kegagalan.
+
+Yang tidak dihapus oleh retention:
+
+- Restore point dari jadwal yang sudah dihapus.
+- Sebagian restore point lama setelah daftar folder di jadwal diubah, karena restic menghitung retention per kombinasi folder.
+
+### Retention di tujuan tahan ransomware
+
+Di tujuan yang tidak bisa dihapus dari VM ini, restore point lama tetap tersimpan dan storage terus bertambah. Jalankan retention dari komputer lain yang tepercaya, dengan key yang boleh menghapus, saat tidak ada backup yang berjalan:
+
+```sh
+restic -r <repository> unlock
+restic -r <repository> forget --prune --group-by host,paths --keep-daily 30
+```
+
+Alamat dan password repository ada di Recovery Kit. Objek yang masih terkunci baru bisa dihapus setelah masa kuncinya habis. Di bucket S3 dengan versioning, ruang baru kosong setelah versi lama (noncurrent version) ikut dihapus, misalnya oleh lifecycle rule khusus noncurrent version.
+
+> [!WARNING]
+> Jangan memakai lifecycle rule yang menghapus objek aktif berdasarkan umur. Data restic dideduplikasi, jadi objek lama masih dipakai restore point baru, dan repository akan rusak.
 
 ## Recovery Kit
 

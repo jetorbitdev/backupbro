@@ -539,13 +539,26 @@ export function mountSchedule(root: HTMLElement, opts: { initial?: Job | null; d
   freq.addEventListener("change", syncFreq);
   ret.addEventListener("change", syncRet);
 
+  // Retention never runs where this VM cannot delete.
+  const retLocked = $("#j-ret-locked", root)!;
+  const syncLocked = () => {
+    const names = dests.filter((d) => (d.id === primary || selectedCopies.has(d.id)) && d.check && !d.check.error && (!d.check.canDelete || d.check.appendOnly)).map((d) => d.name);
+    retLocked.hidden = names.length === 0;
+    retLocked.textContent = names.length ? `Retention tidak berjalan di ${names.join(", ")} karena VM ini tidak bisa menghapus di sana. Restore point lama tetap tersimpan dan storage terus bertambah.` : "";
+  };
+
   const renderCopies = () => {
+    syncLocked();
     const others = dests.filter((d) => d.id !== primary);
     copiesEmpty.hidden = others.length > 0;
     copies.replaceChildren(
       ...others.map((d) => {
         const cb = h("input", { type: "checkbox", value: d.id, checked: selectedCopies.has(d.id) });
-        cb.addEventListener("change", () => (cb.checked ? selectedCopies.add(d.id) : selectedCopies.delete(d.id)));
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedCopies.add(d.id);
+          else selectedCopies.delete(d.id);
+          syncLocked();
+        });
         return h("label", { class: "check center" }, cb, h("span", {}, `Salin juga ke ${d.name}`, d.check?.immutable ? h("span", { class: "xs text-ok" }, " · tahan ransomware") : null));
       }),
     );
@@ -597,7 +610,7 @@ export function mountSchedule(root: HTMLElement, opts: { initial?: Job | null; d
       if (ret.value === "custom") {
         const n = (k: string) => Math.max(0, Math.round(Number(keep(k).value) || 0));
         const r = { keepLast: n("last"), keepHourly: n("hourly"), keepDaily: n("daily"), keepWeekly: n("weekly"), keepMonthly: n("monthly") };
-        if (!r.keepLast && !r.keepHourly && !r.keepDaily && !r.keepWeekly && !r.keepMonthly) return "Isi minimal satu angka penyimpanan, atau pilih salah satu pilihan siap pakai.";
+        if (!r.keepLast && !r.keepHourly && !r.keepDaily && !r.keepWeekly && !r.keepMonthly) return "Isi minimal satu angka retention, atau pilih salah satu pilihan siap pakai.";
         retention = { ...r, label: retentionLabel(r) };
       } else {
         retention = { ...RET_PRESETS[ret.value]! };

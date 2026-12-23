@@ -24,7 +24,7 @@ boot(() => {
     btn.addEventListener("click", async () => {
       const yes = await confirmDialog({
         title: `Hapus jadwal ${btn.dataset.name ?? ""}?`,
-        message: "Backup berikutnya tidak akan berjalan. Titik pemulihan yang sudah ada di storage tidak ikut terhapus dan tetap bisa dipulihkan dari Recovery Kit.",
+        message: "Backup berikutnya tidak akan berjalan. Restore point yang sudah ada di storage tidak ikut terhapus dan tetap bisa dipulihkan dari Recovery Kit.",
         confirm: "Hapus jadwal",
         danger: true,
       });

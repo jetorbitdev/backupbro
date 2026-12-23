@@ -320,7 +320,7 @@ func TestBackupRestoreCopyRecoverFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	if n := len(e.groupPoints(copySnaps, job.ID)); n != 2 {
-		t.Fatalf("salinan punya %d titik, harap 2", n)
+		t.Fatalf("salinan punya %d restore point, harap 2", n)
 	}
 	cfgSnaps := 0
 	for _, s := range copySnaps {
@@ -429,5 +429,44 @@ func TestPartialRunWhenPathMissing(t *testing.T) {
 	}
 	if _, err := e.RunJob("tidak-ada", "manual"); apiCode(err) != "not_found" {
 		t.Fatalf("job tidak ada: %v", err)
+	}
+}
+
+// A failed retention keeps the run successful but must not stay silent.
+func TestRetentionFailureWarns(t *testing.T) {
+	real, err := exec.LookPath(resticBin(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wrapper := filepath.Join(t.TempDir(), "restic")
+	script := "#!/bin/sh\nfor a in \"$@\"; do\n  if [ \"$a\" = forget ]; then echo 'Fatal: storage menolak' >&2; exit 1; fi\ndone\nexec '" + real + "' \"$@\"\n"
+	if err := os.WriteFile(wrapper, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("RESTIC_BIN", wrapper)
+
+	host := t.TempDir()
+	write(t, filepath.Join(host, "etc/app.conf"), "a=1")
+	e := newTestEngine(t, host)
+	d := localDest(t, e, "Lokal", filepath.Join(t.TempDir(), "repo"), "")
+	job, err := e.CreateJob(JobInput{Job: model.Job{Name: "Konfigurasi", Template: "config", DestinationID: d.ID,
+		Enabled: true, Retention: model.Retention{KeepLast: 1}, Sources: model.Sources{Paths: []string{"/etc"}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	run := runJob(t, e, job.ID)
+	if run.Status != model.RunSuccess || run.Error != "" || len(run.Warnings) != 1 ||
+		!strings.Contains(run.Warnings[0], "Retention gagal di Lokal") || !strings.Contains(run.Warnings[0], "storage menolak") {
+		t.Fatalf("harap sukses dengan peringatan: %s %q %q", run.Status, run.Error, run.Warnings)
+	}
+	if j, err := e.Job(job.ID); err != nil || j.Last == nil || len(j.Last.Warnings) != 1 {
+		t.Fatalf("job.last tanpa peringatan: %v %+v", err, j.Last)
+	}
+	ov, err := e.Overview(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := ov["protection"].(map[string]any); p["state"] != "warning" || p["title"] != "Retention tidak berjalan" {
+		t.Fatalf("protection: %+v", p)
 	}
 }

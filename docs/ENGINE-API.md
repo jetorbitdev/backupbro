@@ -221,7 +221,7 @@ Error:
   "destinationId": "d1",
   "copyDestinationIds": ["d2"],
   "createdAt": "...",
-  "last": {"runId": "r1", "status": "success", "at": "...", "durationMs": 48000},   // null jika belum pernah
+  "last": {"runId": "r1", "status": "success", "at": "...", "durationMs": 48000, "warnings": []},   // null jika belum pernah
   "next": "2026-12-15T05:00:00Z"
 }
 ```
@@ -285,15 +285,18 @@ Body: satu objek database + `secrets` (`{"password": "...", "sshPrivateKey": "..
   "bytesAdded": 88080384, "filesNew": 120, "filesChanged": 4,
   "snapshots": [{"id": "1a2b3c4d", "kind": "db", "label": "toko_db (MySQL)"}],
   "copies": [{"destinationId": "d2", "status": "success", "error": ""}],
-  "error": ""
+  "error": "",
+  "warnings": []                      // masalah yang tidak merusak backup, misalnya retention gagal
 }
 ```
+`warnings` tidak mengubah `status`. Run sukses dengan `warnings` membuat `protection.state` di overview menjadi `warning`, dan notifikasinya juga dikirim ke kanal ber-mode `failures`. Nilainya `null` pada run dari engine versi lama.
+
 ### `GET /v1/runs?jobId=&limit=50` → `{"runs": [Run]}` (terbaru dulu)
 ### `GET /v1/runs/:id` → `Run` + `"log": "teks log lengkap"`
 
 ---
 
-## Titik pemulihan & restore
+## Restore point & restore
 
 ### `GET /v1/jobs/:id/points?limit=50&before=<RFC3339>`
 Dibaca dari `restic snapshots --json --tag bb-job:<id>` di tujuan utama (di-cache engine, diperbarui setelah tiap run dan maksimal tiap 5 menit).

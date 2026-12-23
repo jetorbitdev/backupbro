@@ -101,6 +101,8 @@ export interface RunRef {
   status: RunStatus;
   at: string;
   durationMs: number;
+  /** null/absent on runs recorded by older engines */
+  warnings?: string[] | null;
 }
 
 export interface Job {
@@ -153,6 +155,8 @@ export interface Run {
   snapshots: { id: string; kind: string; label: string }[];
   copies: { destinationId: string; status: string; error: string }[];
   error: string;
+  /** null/absent on runs recorded by older engines */
+  warnings?: string[] | null;
   log?: string;
 }
 

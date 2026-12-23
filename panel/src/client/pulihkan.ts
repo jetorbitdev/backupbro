@@ -66,7 +66,7 @@ boot(() => {
     const jobId = jobSel.value;
     if (reset) {
       points = [];
-      body.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Memuat titik pemulihan…")));
+      body.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Memuat restore point…")));
       clearPoint();
     }
     more.disabled = true;
@@ -80,8 +80,8 @@ boot(() => {
       if (reset) body.replaceChildren();
       points.push(...r.points);
       for (const p of r.points) body.append(rowFor(p));
-      if (!points.length) body.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Belum ada titik pemulihan untuk jadwal ini.")));
-      total.textContent = `${r.total} titik pemulihan`;
+      if (!points.length) body.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Belum ada restore point untuk jadwal ini.")));
+      total.textContent = `${r.total} restore point`;
       more.hidden = points.length >= r.total || r.points.length < PAGE;
       if (reset && points[0]) selectPoint(points[0], body.querySelector("tr"));
     } catch (err) {

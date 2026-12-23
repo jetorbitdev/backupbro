@@ -23,7 +23,7 @@ export const S3_PRESETS: Record<string, S3Preset> = {
     endpoint: (r) => `s3.${r}.backblazeb2.com`,
     keyLabel: "Key ID",
     secretLabel: "Application key",
-    guide: "Di dashboard Backblaze: buat bucket dengan Object Lock aktif (atur retensi default, misalnya 30 hari), lalu buat application key khusus bucket itu dengan izin baca dan tulis. Jangan beri izin deleteFiles. Region ada di endpoint bucket, misalnya us-west-004.",
+    guide: "Di dashboard Backblaze: buat bucket dengan Object Lock aktif (atur default retention, misalnya 30 hari), lalu buat application key khusus bucket itu dengan izin baca dan tulis. Jangan beri izin deleteFiles. Region ada di endpoint bucket, misalnya us-west-004.",
   },
   wasabi: {
     label: "Wasabi",
@@ -50,7 +50,7 @@ export const S3_PRESETS: Record<string, S3Preset> = {
     endpoint: () => "ACCOUNT_ID.r2.cloudflarestorage.com",
     keyLabel: "Access key ID",
     secretLabel: "Secret access key",
-    guide: "Di dashboard Cloudflare: R2 → Manage API tokens → buat token dengan izin Object Read & Write khusus bucket ini, lalu salin Access Key ID dan Secret Access Key. Ganti ACCOUNT_ID di endpoint dengan account ID Anda (bucket di jurisdiksi EU: ACCOUNT_ID.eu.r2.cloudflarestorage.com). Region biarkan auto. Token R2 selalu bisa menghapus, jadi supaya tahan ransomware aktifkan bucket lock: bucket → Settings → Bucket lock rules → Add rule tanpa prefix, retensi misalnya 30 hari.",
+    guide: "Di dashboard Cloudflare: R2 → Manage API tokens → buat token dengan izin Object Read & Write khusus bucket ini, lalu salin Access Key ID dan Secret Access Key. Ganti ACCOUNT_ID di endpoint dengan account ID Anda (bucket di jurisdiksi EU: ACCOUNT_ID.eu.r2.cloudflarestorage.com). Region biarkan auto. Token R2 selalu bisa menghapus, jadi supaya tahan ransomware aktifkan bucket lock: bucket → Settings → Bucket lock rules → Add rule tanpa prefix, retention misalnya 30 hari.",
   },
   minio: {
     label: "MinIO",
@@ -145,7 +145,7 @@ export function renderCheck(list: HTMLElement, msgs: HTMLElement, check: DestChe
     rows.push(checkRow(check.canDelete ? "warn" : "ok", check.canDelete ? "Bucket lock R2 tidak aktif untuk folder ini" : "Bucket lock R2 aktif"));
   } else if (type === "s3") {
     const l = check.objectLock;
-    rows.push(checkRow(l?.enabled ? "ok" : "warn", l?.enabled ? `Object Lock aktif, retensi ${l.days} hari (${l.mode.toLowerCase()})` : "Object Lock tidak aktif"));
+    rows.push(checkRow(l?.enabled ? "ok" : "warn", l?.enabled ? `Object Lock aktif, retention ${l.days} hari (${l.mode.toLowerCase()})` : "Object Lock tidak aktif"));
   } else if (type === "rest") {
     rows.push(checkRow(check.appendOnly ? "ok" : "warn", check.appendOnly ? "Mode append-only aktif" : "Mode append-only tidak aktif"));
   } else {

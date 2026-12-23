@@ -65,19 +65,24 @@ func TestRunMessage(t *testing.T) {
 	start := time.Date(2026, 12, 14, 19, 0, 0, 0, time.UTC)
 	loc := time.FixedZone("WIB", 7*3600)
 
-	m := RunMessage("vps-toko-01", "Website", "success", start, 48*time.Second, 84<<20, "", loc)
+	m := RunMessage("vps-toko-01", "Website", "success", start, 48*time.Second, 84<<20, "", nil, loc)
 	want := "Server: vps-toko-01\nWaktu: 15 Des 2026 02:00\nDurasi: 48 detik\nData baru: 84 MB"
 	if m.Title != "Backup berhasil: Website" || !m.Success || m.Event != "run" || m.Text != want {
 		t.Errorf("success message = %+v", m)
 	}
 
-	m = RunMessage("vps", "DB", "partial", start, time.Minute, 0, "1 database gagal di-dump", loc)
+	m = RunMessage("vps", "DB", "partial", start, time.Minute, 0, "1 database gagal di-dump", nil, loc)
 	if m.Title != "Backup sebagian gagal: DB" || m.Success || !strings.HasSuffix(m.Text, "Penyebab: 1 database gagal di-dump") {
 		t.Errorf("partial message = %+v", m)
 	}
 
-	m = RunMessage("vps", "DB", "failed", start, time.Second, 0, "repo terkunci", loc)
+	m = RunMessage("vps", "DB", "failed", start, time.Second, 0, "repo terkunci", nil, loc)
 	if m.Title != "Backup gagal: DB" || strings.Contains(m.Text, "Data baru") {
 		t.Errorf("failed message = %+v", m)
+	}
+
+	m = RunMessage("vps", "DB", "success", start, time.Second, 0, "", []string{"Retention gagal di B2"}, loc)
+	if m.Title != "Backup berhasil dengan peringatan: DB" || !m.Success || !m.Warning || !strings.HasSuffix(m.Text, "Peringatan: Retention gagal di B2") {
+		t.Errorf("warning message = %+v", m)
 	}
 }

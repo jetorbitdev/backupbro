@@ -106,9 +106,9 @@ func probeS3(ctx context.Context, cfg model.DestConfig, sec model.Secrets, _ Opt
 
 	if r2 {
 		if res.CanDelete {
-			say(res, "Token R2 selalu bisa menghapus objek, jadi perlindungan ransomware di R2 datang dari bucket lock. Di dashboard Cloudflare: R2 → bucket ini → Settings → Bucket lock rules → Add rule, tanpa prefix (atau prefix = folder di bucket), retensi misalnya 30 hari. Lalu uji lagi.")
+			say(res, "Token R2 selalu bisa menghapus objek, jadi perlindungan ransomware di R2 datang dari bucket lock. Di dashboard Cloudflare: R2 → bucket ini → Settings → Bucket lock rules → Add rule, tanpa prefix (atau prefix = folder di bucket), retention misalnya 30 hari. Lalu uji lagi.")
 		} else if r2Locked {
-			say(res, "Bucket lock R2 aktif: objek di bucket ini tidak bisa dihapus sampai masa retensinya lewat.")
+			say(res, "Bucket lock R2 aktif: objek di bucket ini tidak bisa dihapus sampai masa retention-nya lewat.")
 		}
 		if !res.CanDelete {
 			say(res, "File uji kecil tertinggal di %s karena tidak bisa dihapus. Ini aman.", key)
@@ -121,12 +121,12 @@ func probeS3(ctx context.Context, cfg model.DestConfig, sec model.Secrets, _ Opt
 	}
 	switch {
 	case locked:
-		say(res, "Object Lock aktif, retensi %d hari (mode %s).", lock.Days, lock.Mode)
+		say(res, "Object Lock aktif, retention %d hari (mode %s).", lock.Days, lock.Mode)
 		if res.CanDelete {
-			say(res, "Key ini bisa menghapus objek, tapi Object Lock menyimpan versi lama selama masa retensi.")
+			say(res, "Key ini bisa menghapus objek, tapi Object Lock menyimpan versi lama selama masa retention.")
 		}
 	case lock != nil:
-		say(res, "Object Lock aktif di bucket, tapi tanpa retensi bawaan, jadi objek baru belum terkunci. Atur default retention di bucket.")
+		say(res, "Object Lock aktif di bucket, tapi tanpa default retention, jadi objek baru belum terkunci. Atur di pengaturan bucket.")
 	}
 	if res.CanDelete && !locked {
 		say(res, "Key ini bisa menghapus backup. Buat application key tanpa izin hapus supaya tahan ransomware.")

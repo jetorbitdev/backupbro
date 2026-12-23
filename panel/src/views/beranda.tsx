@@ -87,7 +87,7 @@ export const BerandaPage: FC<{ ctx: PageCtx; ov: Overview; runs: Run[] }> = ({ c
           <div class="stat-note">{ov.nextRun ? `${ov.nextRun.jobName} · ${ov.nextRun.activeJobs} jadwal aktif` : "Belum ada jadwal aktif"}</div>
         </div>
         <div class="stat">
-          <div class="stat-label">Titik pemulihan</div>
+          <div class="stat-label">Restore point</div>
           <div class="stat-value">{ov.restorePoints.count} tersedia</div>
           <div class="stat-note">
             Dari {ov.restorePoints.jobs} jadwal · {fmtBytes(ov.restorePoints.bytes)} terpakai

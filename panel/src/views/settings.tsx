@@ -595,6 +595,15 @@ export const RunPage: FC<{ ctx: PageCtx; run: Run; destNames: Map<string, string
         <div class="banner-text">{run.error}</div>
       </div>
     ) : null}
+    {run.warnings?.length ? (
+      <div class="banner banner-warn" role="status">
+        <div class="banner-text">
+          {run.warnings.map((w) => (
+            <div>{w}</div>
+          ))}
+        </div>
+      </div>
+    ) : null}
     <section class="card" aria-labelledby="run-sum">
       <h2 id="run-sum">Ringkasan</h2>
       <dl class="kv mt-8">

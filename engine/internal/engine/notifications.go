@@ -154,7 +154,7 @@ func (e *Engine) notifyRun(job model.Job, run model.Run) {
 	if run.StartedAt != nil {
 		started = *run.StartedAt
 	}
-	msg := notify.RunMessage(e.Hostname(), job.Name, run.Status, started, time.Duration(run.DurationMs)*time.Millisecond, run.BytesAdded, run.Error, e.Location())
+	msg := notify.RunMessage(e.Hostname(), job.Name, run.Status, started, time.Duration(run.DurationMs)*time.Millisecond, run.BytesAdded, run.Error, run.Warnings, e.Location())
 	e.background(func(ctx context.Context) {
 		ctx, cancel := context.WithTimeout(ctx, time.Minute)
 		defer cancel()

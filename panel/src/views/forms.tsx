@@ -60,7 +60,7 @@ export const TestPreviewAside: FC = () => (
       <CheckItem state="pending">
         <strong>Tidak</strong> bisa menghapus backup
       </CheckItem>
-      <CheckItem state="pending">Object Lock atau bucket lock aktif, beserta masa retensinya</CheckItem>
+      <CheckItem state="pending">Object Lock atau bucket lock aktif, beserta masa retention-nya</CheckItem>
     </ul>
     <div class="note">Kalau kredensial bisa menghapus, BackupBro menampilkan peringatan dan cara membuat key tanpa izin hapus.</div>
   </aside>
@@ -521,7 +521,7 @@ export const JobSources: FC<{ runtime: Runtime; withTemplates: boolean }> = ({ r
 
 export const JobSchedule: FC<{ withDestination: boolean; withEnabled?: boolean }> = ({ withDestination, withEnabled }) => (
   <section aria-labelledby="sch-h" class="card stack" id="job-schedule">
-    <h2 id="sch-h">Jadwal &amp; penyimpanan</h2>
+    <h2 id="sch-h">Jadwal &amp; retention</h2>
     <div class="grid-2">
       <div class="field">
         <label for="j-freq">Seberapa sering</label>
@@ -560,7 +560,7 @@ export const JobSchedule: FC<{ withDestination: boolean; withEnabled?: boolean }
     </div>
     <div class="grid-2">
       <div class="field">
-        <label for="j-ret">Simpan titik pemulihan</label>
+        <label for="j-ret">Retention</label>
         <select class="select" id="j-ret">
           <option value="d7">7 hari terakhir</option>
           <option value="d14">14 hari terakhir</option>
@@ -594,7 +594,8 @@ export const JobSchedule: FC<{ withDestination: boolean; withEnabled?: boolean }
         <input class="input" id="j-keep-monthly" type="number" min={0} value="0" />
       </div>
     </div>
-    <p class="small muted">Titik pemulihan yang lebih tua dari aturan ini dibersihkan otomatis. Pada tujuan dengan Object Lock, pembersihan menunggu masa kunci habis.</p>
+    <p class="small muted">Restore point di luar retention ini dihapus otomatis setelah backup.</p>
+    <p class="note" id="j-ret-locked" role="status" hidden></p>
 
     {withDestination ? (
       <div class="field">

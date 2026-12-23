@@ -48,6 +48,7 @@ const (
 type Message struct {
 	Event   string // "run" | "verify" | "restore-test" | "test" | "recovery-kit"
 	Success bool
+	Warning bool // successful, but needs attention: also sent to "failures" channels
 	Title   string
 	Text    string
 	Data    any // JSON-serialisable payload for webhook
@@ -62,7 +63,7 @@ type Result struct {
 
 // Send delivers msg to channels. channels empty = all enabled channels among
 // telegram, email, discord, webhook. When respectMode is true a channel with
-// mode "failures" is skipped for successful messages (no Result for skipped).
+// mode "failures" is skipped for successful messages without a warning (no Result for skipped).
 // A channel named explicitly but disabled or unconfigured yields a failed Result.
 func Send(ctx context.Context, cfg model.Notifications, sec model.NotifySecrets, msg Message, channels []string, respectMode bool) []Result {
 	explicit := len(channels) > 0
@@ -96,7 +97,7 @@ func Send(ctx context.Context, cfg model.Notifications, sec model.NotifySecrets,
 			}
 			continue
 		}
-		if respectMode && msg.Success && mode == "failures" {
+		if respectMode && msg.Success && !msg.Warning && mode == "failures" {
 			continue
 		}
 		if err := checkConfigured(cfg, sec, ch); err != nil {

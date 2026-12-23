@@ -6,8 +6,8 @@ import { AppLayout, Icon, PageHead, Steps, TopLayout, type PageCtx } from "./ui"
 export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> = ({ ctx, jobs, selected }) => {
   const folder = `/root/${restoreFolderName(ctx.now, ctx.tz)}`;
   return (
-    <AppLayout title="Titik pemulihan" ctx={ctx} active="pulihkan" script="pulihkan" data={{ jobs: jobs.map((j) => ({ id: j.id, name: j.name, destinationId: j.destinationId })), selected, folder }} head={
-<PageHead title="Titik pemulihan" sub="Pilih waktu, lalu pilih file, folder, atau database yang ingin dikembalikan.">
+    <AppLayout title="Restore point" ctx={ctx} active="pulihkan" script="pulihkan" data={{ jobs: jobs.map((j) => ({ id: j.id, name: j.name, destinationId: j.destinationId })), selected, folder }} head={
+<PageHead title="Restore point" sub="Pilih waktu, lalu pilih file, folder, atau database yang ingin dikembalikan.">
         <div class="field col-1">
           <label for="job">Jadwal backup</label>
           <select class="select" id="job" disabled={jobs.length === 0}>
@@ -25,7 +25,7 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
       {jobs.length === 0 ? (
         <section class="card">
           <p class="small muted">
-            Belum ada jadwal backup, jadi belum ada titik pemulihan. <a href="/wizard">Mulai setup</a> atau pulihkan dari <a href="/pulihkan-vm">Recovery Kit</a>.
+            Belum ada jadwal backup, jadi belum ada restore point. <a href="/wizard">Mulai setup</a> atau pulihkan dari <a href="/pulihkan-vm">Recovery Kit</a>.
           </p>
         </section>
       ) : (
@@ -49,7 +49,7 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
                 <tbody id="points-body">
                   <tr>
                     <td colspan={3} class="muted">
-                      Memuat titik pemulihan…
+                      Memuat restore point…
                     </td>
                   </tr>
                 </tbody>
@@ -60,9 +60,9 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
             </button>
           </section>
 
-          <section aria-labelledby="isi-titik" class="card card-sm col-half stack" id="point-panel">
+          <section aria-labelledby="isi-point" class="card card-sm col-half stack" id="point-panel">
             <div class="card-head">
-              <h2 id="isi-titik">Isi titik pemulihan</h2>
+              <h2 id="isi-point">Isi restore point</h2>
               <div class="xs muted" id="point-sub">
                 Pilih waktu backup di sebelah kiri.
               </div>
@@ -114,7 +114,7 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
         </div>
         <div class="protection-body">
           <h2 id="vmbaru">VM terkena ransomware atau tidak bisa diakses?</h2>
-          <p class="small muted mt-4">Buat VM baru, pasang BackupBro, lalu pilih "Pulihkan dari backup yang sudah ada" dan tempel isi Recovery Kit. Semua titik pemulihan di atas bisa dibuka dari sana.</p>
+          <p class="small muted mt-4">Buat VM baru, pasang BackupBro, lalu pilih "Pulihkan dari backup yang sudah ada" dan tempel isi Recovery Kit. Semua restore point di atas bisa dibuka dari sana.</p>
         </div>
         <a href="/pulihkan-vm" class="strong">
           Lihat alurnya
@@ -126,7 +126,7 @@ export const PulihkanPage: FC<{ ctx: PageCtx; jobs: Job[]; selected: string }> =
 
 export const PulihkanVMPage: FC<{ ctx: PageCtx; fromSetup: boolean }> = ({ ctx, fromSetup }) => (
   <TopLayout title="Pulihkan dari backup" ctx={ctx} sub="Pulihkan dari backup" script="pulihkanvm" exit={{ href: fromSetup ? "/mulai" : "/", label: fromSetup ? "Kembali ke awal" : "Ke Beranda" }}>
-    <Steps labels={["Recovery Kit", "Pilih titik pemulihan", "Pulihkan"]} current={0} id="vm-steps" />
+    <Steps labels={["Recovery Kit", "Pilih restore point", "Pulihkan"]} current={0} id="vm-steps" />
 
     <section data-step="0" class="stack-lg">
       <div>
@@ -174,10 +174,10 @@ export const PulihkanVMPage: FC<{ ctx: PageCtx; fromSetup: boolean }> = ({ ctx, 
           </dl>
           <div id="open-result" class="stack-sm" role="status"></div>
           <p class="small muted" id="open-placeholder">
-            Daftar jadwal dan titik pemulihan muncul di sini setelah Anda menekan Buka backup.
+            Daftar jadwal dan restore point muncul di sini setelah Anda menekan Buka backup.
           </p>
           <div class="note">
-            <strong>Terkena ransomware?</strong> Di langkah berikutnya, pilih titik pemulihan dari sebelum serangan, bukan yang terbaru.
+            <strong>Terkena ransomware?</strong> Di langkah berikutnya, pilih restore point dari sebelum serangan, bukan yang terbaru.
           </div>
         </aside>
       </div>
@@ -188,7 +188,7 @@ export const PulihkanVMPage: FC<{ ctx: PageCtx; fromSetup: boolean }> = ({ ctx, 
         <div class="row-tight">
           <span class="status-line" id="import-status" role="status" aria-live="polite"></span>
           <button type="button" class="btn btn-primary" id="import-btn" disabled>
-            Lanjut: pilih titik pemulihan
+            Lanjut: pilih restore point
           </button>
         </div>
       </div>
@@ -196,7 +196,7 @@ export const PulihkanVMPage: FC<{ ctx: PageCtx; fromSetup: boolean }> = ({ ctx, 
 
     <section data-step="1" class="stack-lg" hidden>
       <div>
-        <h1 tabindex={-1}>Pilih titik pemulihan</h1>
+        <h1 tabindex={-1}>Pilih restore point</h1>
         <p class="lead">Jadwal dan pengaturannya sudah diimpor dalam keadaan nonaktif. Pilih jadwal lalu waktu backup yang ingin dikembalikan.</p>
       </div>
       <div class="split">
@@ -229,9 +229,9 @@ export const PulihkanVMPage: FC<{ ctx: PageCtx; fromSetup: boolean }> = ({ ctx, 
         <aside class="card split-side stack-md" aria-labelledby="vm-sel-h">
           <h2 id="vm-sel-h">Dipilih</h2>
           <p class="small muted" id="vm-selected">
-            Belum ada titik pemulihan yang dipilih.
+            Belum ada restore point yang dipilih.
           </p>
-          <div class="note">Semua jadwal yang diimpor tetap nonaktif sampai pemulihan selesai, supaya backup baru tidak menimpa titik pemulihan lama.</div>
+          <div class="note">Semua jadwal yang diimpor tetap nonaktif sampai pemulihan selesai, supaya backup baru tidak menimpa restore point lama.</div>
         </aside>
       </div>
       <div class="footer-nav">

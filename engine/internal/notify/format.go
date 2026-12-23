@@ -11,11 +11,14 @@ var monthsID = [...]string{"Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu
 
 // RunMessage builds the message for a finished backup run. status is
 // "success" | "partial" | "failed".
-func RunMessage(hostname, jobName, status string, started time.Time, duration time.Duration, bytesAdded int64, errText string, loc *time.Location) Message {
+func RunMessage(hostname, jobName, status string, started time.Time, duration time.Duration, bytesAdded int64, errText string, warnings []string, loc *time.Location) Message {
 	var title string
 	switch status {
 	case "success":
 		title = "Backup berhasil: " + jobName
+		if len(warnings) > 0 {
+			title = "Backup berhasil dengan peringatan: " + jobName
+		}
 	case "partial":
 		title = "Backup sebagian gagal: " + jobName
 	default:
@@ -34,10 +37,17 @@ func RunMessage(hostname, jobName, status string, started time.Time, duration ti
 	if errText != "" {
 		lines = append(lines, "Penyebab: "+errText)
 	}
+	for _, w := range warnings {
+		lines = append(lines, "Peringatan: "+w)
+	}
+	if warnings == nil {
+		warnings = []string{}
+	}
 
 	return Message{
 		Event:   "run",
 		Success: status == "success",
+		Warning: len(warnings) > 0,
 		Title:   title,
 		Text:    strings.Join(lines, "\n"),
 		Data: map[string]any{
@@ -48,6 +58,7 @@ func RunMessage(hostname, jobName, status string, started time.Time, duration ti
 			"durationMs": duration.Milliseconds(),
 			"bytesAdded": bytesAdded,
 			"error":      errText,
+			"warnings":   warnings,
 		},
 	}
 }

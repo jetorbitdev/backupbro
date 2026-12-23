@@ -178,7 +178,7 @@ export const WizardPage: FC<{ ctx: PageCtx; data: WizardData }> = ({ ctx, data }
     <section data-step="3" class="stack-lg" hidden>
       <div>
         <h1 tabindex={-1}>Kapan backup berjalan?</h1>
-        <p class="lead">Pilih jadwal dan berapa lama titik pemulihan disimpan. Notifikasi membuat Anda tahu kalau backup gagal.</p>
+        <p class="lead">Pilih jadwal dan berapa lama restore point disimpan. Notifikasi membuat Anda tahu kalau backup gagal.</p>
       </div>
       <JobSchedule withDestination={false} />
       <section aria-labelledby="qn-h" class="card stack">

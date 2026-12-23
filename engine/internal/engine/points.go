@@ -79,7 +79,7 @@ func (e *Engine) snapshots(ctx context.Context, destID string) ([]restic.Snapsho
 	snaps, err := e.restic.Snapshots(ctx, repo, "bb")
 	if err != nil {
 		en.errAt = time.Now()
-		return nil, errf(502, "restic_error", "Gagal membaca titik pemulihan dari %s: %v", d.Name, err)
+		return nil, errf(502, "restic_error", "Gagal membaca restore point dari %s: %v", d.Name, err)
 	}
 	sort.Slice(snaps, func(i, j int) bool { return snaps[i].Time.Before(snaps[j].Time) })
 	en.snaps, en.at = snaps, time.Now()

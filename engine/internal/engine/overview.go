@@ -439,7 +439,7 @@ func (e *Engine) protection(nDest int, jobs []model.Job, last map[string]model.R
 	if !nextAt.IsZero() {
 		nextText = " Backup berikutnya " + labels.When(nextAt, now, loc) + "."
 	}
-	var failed, partial []string
+	var failed, partial, warned []string
 	var failRun *model.Run
 	for _, j := range enabled {
 		r, ok := last[j.ID]
@@ -455,6 +455,10 @@ func (e *Engine) protection(nDest int, jobs []model.Job, last map[string]model.R
 			}
 		case model.RunPartial:
 			partial = append(partial, j.Name)
+		case model.RunSuccess:
+			if len(r.Warnings) > 0 {
+				warned = append(warned, j.Name)
+			}
 		}
 	}
 	if len(failed) > 0 {
@@ -477,6 +481,9 @@ func (e *Engine) protection(nDest int, jobs []model.Job, last map[string]model.R
 	}
 	if len(partial) > 0 {
 		return set("warning", "Sebagian data tidak ikut dibackup", fmt.Sprintf("Backup terakhir %s selesai sebagian. Buka log untuk melihat yang gagal.%s", strings.Join(partial, ", "), nextText))
+	}
+	if len(warned) > 0 {
+		return set("warning", "Retention tidak berjalan", fmt.Sprintf("Backup terakhir %s berhasil, tapi restore point lama belum terhapus, jadi storage bisa penuh. Buka log untuk melihat penyebabnya.%s", strings.Join(warned, ", "), nextText))
 	}
 	if lastRun == nil {
 		return set("warning", "Belum ada backup yang selesai", "Jadwal sudah diatur."+nextText+" Anda juga bisa menekan Backup sekarang.")

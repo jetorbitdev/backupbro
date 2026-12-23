@@ -16,7 +16,8 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
       ? "Belum ada jadwal"
       : `${enabled.length} jadwal aktif · ${destIds.length === 1 ? `semua ke ${destName.get(destIds[0] ?? "") ?? "satu tujuan"}` : `ke ${destIds.length} tujuan`}`;
   const withHooks = jobs.filter((j) => j.hooks.before.trim() || j.hooks.after.trim());
-  const lockedDays = destinations.map((d) => d.check?.objectLock?.days ?? 0).filter((n) => n > 0);
+  const usedIds = new Set(jobs.flatMap((j) => [j.destinationId, ...j.copyDestinationIds]));
+  const noDelete = destinations.filter((d) => usedIds.has(d.id) && d.check && !d.check.error && (!d.check.canDelete || d.check.appendOnly)).map((d) => d.name);
 
   return (
     <AppLayout title="Jadwal backup" ctx={ctx} active="jadwal" script="jadwal" data={{ active: [...active.values()].map((r) => r.id) }} head={
@@ -40,7 +41,7 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
                 <tr>
                   <th scope="col">Nama</th>
                   <th scope="col">Jadwal</th>
-                  <th scope="col">Simpan</th>
+                  <th scope="col">Retention</th>
                   <th scope="col">Terakhir</th>
                   <th scope="col">
                     <span class="sr-only">Aksi</span>
@@ -69,6 +70,10 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
                         <a class="xs strong" href={`/riwayat/${encodeURIComponent(j.last.runId)}`}>
                           Lihat log
                         </a>
+                      ) : j.last?.warnings?.length ? (
+                        <a class="xs strong" href={`/riwayat/${encodeURIComponent(j.last.runId)}`}>
+                          Retention tidak berjalan, lihat log
+                        </a>
                       ) : null}
                     </td>
                     <td class="act">
@@ -92,8 +97,8 @@ export const JadwalPage: FC<{ ctx: PageCtx; jobs: Job[]; destinations: Destinati
         )}
         <div class="status-line mt-8" id="jadwal-status" role="status" aria-live="polite"></div>
         <p class="small muted mt-12">
-          Titik pemulihan yang lebih tua dari aturan "Simpan" dibersihkan otomatis
-          {lockedDays.length ? ` setelah masa kunci Object Lock ${Math.max(...lockedDays)} hari lewat` : ""}.
+          Restore point di luar retention dihapus otomatis setelah backup.
+          {noDelete.length ? ` Retention tidak berjalan di ${noDelete.join(", ")} karena VM ini tidak bisa menghapus di sana, jadi restore point lama tetap tersimpan dan storage terus bertambah.` : ""}
         </p>
       </section>
 

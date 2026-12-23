@@ -21,7 +21,7 @@ export type NavKey = "beranda" | "jadwal" | "pulihkan" | "tujuan" | "notifikasi"
 const NAV: { key: NavKey; href: string; label: string; icon: string }[] = [
   { key: "beranda", href: "/", label: "Beranda", icon: "home" },
   { key: "jadwal", href: "/jadwal", label: "Jadwal backup", icon: "clock" },
-  { key: "pulihkan", href: "/pulihkan", label: "Titik pemulihan", icon: "restore" },
+  { key: "pulihkan", href: "/pulihkan", label: "Restore point", icon: "restore" },
   { key: "tujuan", href: "/tujuan", label: "Tujuan backup", icon: "db" },
   { key: "notifikasi", href: "/notifikasi", label: "Notifikasi", icon: "bell" },
   { key: "keamanan", href: "/keamanan", label: "Keamanan", icon: "lock" },

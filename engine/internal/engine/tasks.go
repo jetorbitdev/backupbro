@@ -260,7 +260,7 @@ func (e *Engine) restoreTest(ctx context.Context, d model.Destination, tr *taskR
 		}
 	}
 	if latest == nil {
-		return "", fmt.Errorf("belum ada titik pemulihan di %s", d.Name)
+		return "", fmt.Errorf("belum ada restore point di %s", d.Name)
 	}
 	tr.progress(0.1, "Memulihkan sampel dari snapshot "+latest.ShortID+"…")
 	repo, err := e.restic.Open(ctx, d, false)

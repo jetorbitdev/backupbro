@@ -138,7 +138,7 @@ boot(() => {
             "ul",
             { class: "plain-list" },
             h("li", {}, opened.configFound ? `${opened.jobs.length} jadwal backup beserta pengaturannya` : "Pengaturan jadwal tidak ditemukan"),
-            h("li", {}, `${opened.points} titik pemulihan`),
+            h("li", {}, `${opened.points} restore point`),
             opened.latest ? h("li", {}, `Terbaru: ${fmtDateTime(opened.latest, tz())}`) : null,
           ),
         );
@@ -163,7 +163,7 @@ boot(() => {
       points = [];
       chosen = null;
       nextBtn.disabled = true;
-      $("#vm-selected")!.textContent = "Belum ada titik pemulihan yang dipilih.";
+      $("#vm-selected")!.textContent = "Belum ada restore point yang dipilih.";
       tbody.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Memuat…")));
     }
     const q = new URLSearchParams({ limit: "20" });
@@ -189,7 +189,7 @@ boot(() => {
         });
         tbody.append(tr);
       }
-      if (!points.length) tbody.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Tidak ada titik pemulihan untuk jadwal ini.")));
+      if (!points.length) tbody.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "muted" }, "Tidak ada restore point untuk jadwal ini.")));
       more.hidden = points.length >= r.total || r.points.length < 20;
     } catch (err) {
       tbody.replaceChildren(h("tr", {}, h("td", { colspan: 3, class: "text-danger" }, errorMessage(err))));
@@ -220,7 +220,7 @@ boot(() => {
   nextBtn.addEventListener("click", () => {
     if (!chosen) return;
     $("#vm-summary")!.replaceChildren(
-      h("li", {}, `Titik pemulihan ${fmtDateTime(chosen.time, tz())}`),
+      h("li", {}, `Restore point ${fmtDateTime(chosen.time, tz())}`),
       ...chosen.items.map((i) =>
         h("li", {}, i.kind === "db" ? `Database ${i.dbName ?? i.label} (${DB_TYPE[i.dbType ?? ""] ?? "database"})` : i.kind === "files" ? `Folder ${(i.paths ?? []).join(", ")}` : i.label, i.bytes ? ` · ${fmtBytes(i.bytes)}` : ""),
       ),

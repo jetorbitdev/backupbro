@@ -62,7 +62,7 @@ func (e *Engine) jobView(r store.JobRecord, last map[string]model.Run) model.Job
 	}
 	j.Sources.Databases = dbs
 	if run, ok := last[j.ID]; ok && run.FinishedAt != nil {
-		j.Last = &model.JobLast{RunID: run.ID, Status: run.Status, At: *run.FinishedAt, DurationMs: run.DurationMs}
+		j.Last = &model.JobLast{RunID: run.ID, Status: run.Status, At: *run.FinishedAt, DurationMs: run.DurationMs, Warnings: run.Warnings}
 	}
 	if j.Enabled {
 		if t, ok := e.sched.NextRun("job:" + j.ID); ok {
@@ -132,7 +132,7 @@ func (e *Engine) validateJob(j *model.Job) error {
 	j.Schedule.Label = labels.Cron(j.Schedule.Cron)
 	r := j.Retention
 	if r.KeepLast < 0 || r.KeepHourly < 0 || r.KeepDaily < 0 || r.KeepWeekly < 0 || r.KeepMonthly < 0 {
-		return badRequest("Aturan simpan tidak boleh negatif")
+		return badRequest("Retention tidak boleh negatif")
 	}
 	j.Retention.Label = labels.Retention(j.Retention)
 	if _, err := e.store.GetDestination(j.DestinationID); err != nil {

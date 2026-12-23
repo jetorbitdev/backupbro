@@ -39,7 +39,7 @@ BackupBro adalah dua proses kecil, dijalankan dalam satu container Docker atau s
 | **Tujuan** (destination) | Satu repository restic: S3, SFTP/SSH, FTP dan Google Drive (lewat rclone), rest-server, atau folder lokal. Punya password repository sendiri. |
 | **Jadwal** (job) | Apa yang dibackup (folder host, folder server lain lewat SSH, database), kapan (cron), disimpan berapa lama, ke tujuan utama + tujuan salinan. |
 | **Run** | Satu eksekusi job. Menghasilkan satu atau lebih snapshot restic yang semuanya diberi tag `bb-run:<runId>`. |
-| **Titik pemulihan** | Satu run yang berhasil, dilihat dari daftar snapshot di repository (dikelompokkan per tag `bb-run`). |
+| **Restore point** | Satu run yang berhasil, dilihat dari daftar snapshot di repository (dikelompokkan per tag `bb-run`). |
 
 ### Tag snapshot restic
 
@@ -82,7 +82,7 @@ Panel bisa menyiapkan R2 dari satu token setup Cloudflare (`/v1/cloudflare/r2/*`
 Key tanpa izin hapus (S3 Object Lock, atau bucket lock R2) membuat restic tidak bisa menghapus file lock-nya sendiri. Akibatnya:
 
 - Backup tetap berhasil; log berisi peringatan `Remove(<lock/…>) failed`. Ini wajar.
-- Engine tidak pernah menjalankan `forget`/`prune` di tujuan seperti ini. Pembersihan titik lama dilakukan dari luar VM (lifecycle rule di provider, atau mesin lain dengan key yang boleh menghapus).
+- Engine tidak pernah menjalankan `forget`/`prune` di tujuan seperti ini. Retention dijalankan dari luar VM, dengan `restic forget --prune` di mesin lain yang key-nya boleh menghapus. Jangan memakai lifecycle rule yang menghapus objek berdasarkan umur: data restic dideduplikasi, jadi objek lama masih dipakai snapshot baru dan repository akan rusak.
 - `restic check` dijalankan dengan `--no-lock`, karena lock eksklusif tidak akan pernah didapat. Aman karena antrean engine membuat semua operasi berjalan berurutan dan tidak ada prune dari VM ini.
 
 ### Google Drive

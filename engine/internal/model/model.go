@@ -194,6 +194,7 @@ type JobLast struct {
 	Status     string    `json:"status"`
 	At         time.Time `json:"at"`
 	DurationMs int64     `json:"durationMs"`
+	Warnings   []string  `json:"warnings"`
 }
 
 // Job is a backup schedule.
@@ -260,7 +261,10 @@ type Run struct {
 	Snapshots    []RunSnapshot `json:"snapshots"`
 	Copies       []RunCopy     `json:"copies"`
 	Error        string        `json:"error"`
-	Log          *string       `json:"log,omitempty"`
+	// Warnings are problems that leave the backup itself intact, such as a
+	// failed retention.
+	Warnings []string `json:"warnings"`
+	Log      *string  `json:"log,omitempty"`
 }
 
 // Task statuses and kinds.
